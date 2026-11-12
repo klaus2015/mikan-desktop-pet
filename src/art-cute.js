@@ -106,6 +106,7 @@
     HEAD_RY = GEO_CUR.headRY;
     HEAD_K = GEO_CUR.headK;
     HEAD_KB = GEO_CUR.headKB;
+    TAIL_OFFSET = 30 + (GEO_CUR.tailAngleOff || 0);
   }
 
   // ---------------------------------------------------------------- geometry
@@ -127,8 +128,14 @@
    * hand-placed stripes/mask/muzzle are authored against HEAD_RX/HEAD_RY and
    * were retuned for the fluffier head. */
   const GEO = {
-    smooth: { headRX: 21.0, headRY: 17.5, headK: 0.60, headKB: 0.66 },
-    fluff:  { headRX: 22.4, headRY: 18.3, headK: 0.62, headKB: 0.69 },
+    smooth: { headRX: 21.0, headRY: 17.5, headK: 0.60, headKB: 0.66,
+              sh: 9.4, hip: 15.4, top: 52.5, haunch: 13.0, haunchR: 6.6,
+              haunchShadeX: 4.6, haunchShadeY: 4.3 },
+    fluff:  { headRX: 25.4, headRY: 21.0, headK: 0.6, headKB: 0.66,
+              sh: 10.2, hip: 16.6, top: 45.0, haunch: 13.4, haunchR: 6.5,
+              haunchShadeX: 5.0, haunchShadeY: 4.6,
+              earScale: 1.55, earWide: 2.8, tailAngleOff: 64,
+              furAmp: 1.3, furCycles: 15 },
   };
 
   const BODY = { x: G.cx, y: G.ground + G.bodyY };
@@ -138,6 +145,7 @@
   let HEAD_K = 0.60;
   let HEAD_KB = 0.66;
   const EYE_POS = { dx: 6.8, y: HEAD.y - 1.0, gaze: 0.8 };
+  let TAIL_OFFSET = 30;
   const BASE_SCALE = 0.72;
   const HEAD_SCREEN = { x: G.cx, y: G.ground + (HEAD.y - G.ground) * BASE_SCALE };
 
@@ -167,9 +175,9 @@
    * silhouette instead of an ellipse that only roughly fits it. */
   function bodySamples(per) {
     const x = G.cx;
-    const sh = 9.4;
-    const hip = 15.4;
-    const top = 52.5;
+    const sh = GEO_CUR.sh;
+    const hip = GEO_CUR.hip;
+    const top = GEO_CUR.top;
     const ground = 79;
     const segs = [
       [[x - sh, top + 6], [x - sh, top + 1], [x - sh + 3, top], [x, top]],
@@ -273,20 +281,21 @@
   // Torso: a narrow pear. The width at the bottom comes from the two haunch
   // lobes, NOT from the torso itself (that is what the reference does).
   function bodyPath() {
-    const x = G.cx;
-    const sh = 9.4;
-    const hip = 15.4;
-    const top = 52.5;
+    const x = GEO_CUR && GEO_CUR.sh !== undefined ? G.cx : G.cx;
+    const bx = G.cx;
+    const sh = GEO_CUR.sh;
+    const hip = GEO_CUR.hip;
+    const top = GEO_CUR.top;
     const ground = 79;
     return (
-      `M${n(x - sh)} ${n(top + 6)} ` +
-      `C${n(x - sh)} ${n(top + 1)} ${n(x - sh + 3)} ${n(top)} ${n(x)} ${n(top)} ` +
-      `C${n(x + sh - 3)} ${n(top)} ${n(x + sh)} ${n(top + 1)} ${n(x + sh)} ${n(top + 6)} ` +
-      `C${n(x + sh + 2.4)} ${n(top + 12)} ${n(x + hip)} ${n(top + 15)} ${n(x + hip)} ${n(ground - 6)} ` +
-      `C${n(x + hip)} ${n(ground - 1.6)} ${n(x + hip - 4)} ${n(ground)} ${n(x + hip - 7.2)} ${n(ground)} ` +
-      `L${n(x - hip + 7.2)} ${n(ground)} ` +
-      `C${n(x - hip + 4)} ${n(ground)} ${n(x - hip)} ${n(ground - 1.6)} ${n(x - hip)} ${n(ground - 6)} ` +
-      `C${n(x - hip)} ${n(top + 15)} ${n(x - sh - 2.4)} ${n(top + 12)} ${n(x - sh)} ${n(top + 6)} Z`
+      `M${n(bx - sh)} ${n(top + 6)} ` +
+      `C${n(bx - sh)} ${n(top + 1)} ${n(bx - sh + 3)} ${n(top)} ${n(bx)} ${n(top)} ` +
+      `C${n(bx + sh - 3)} ${n(top)} ${n(bx + sh)} ${n(top + 1)} ${n(bx + sh)} ${n(top + 6)} ` +
+      `C${n(bx + sh + 2.4)} ${n(top + 12)} ${n(bx + hip)} ${n(top + 15)} ${n(bx + hip)} ${n(ground - 6)} ` +
+      `C${n(bx + hip)} ${n(ground - 1.6)} ${n(bx + hip - 4)} ${n(ground)} ${n(bx + hip - 7.2)} ${n(ground)} ` +
+      `L${n(bx - hip + 7.2)} ${n(ground)} ` +
+      `C${n(bx - hip + 4)} ${n(ground)} ${n(bx - hip)} ${n(ground - 1.6)} ${n(bx - hip)} ${n(ground - 6)} ` +
+      `C${n(bx - hip)} ${n(top + 15)} ${n(bx - sh - 2.4)} ${n(top + 12)} ${n(bx - sh)} ${n(top + 6)} Z`
     );
   }
 
@@ -360,13 +369,14 @@
   // The haunches sit BEHIND the torso: they only bulge out at the bottom
   // corners, and a fold line on the torso reads as where they tuck under.
   function buildHaunch(side) {
-    const cx = BODY.x + side * 13.0;
+    const cx = BODY.x + side * GEO_CUR.haunch;
     const cy = 71.6;
+    const hr = GEO_CUR.haunchR;
     const shape = FLUFF
-      ? furOutline(ellipseSamples(cx, cy, 6.6, 6.3, 22), cx, cy, 6.6, 6.3, 1.15, 6)
+      ? furOutline(ellipseSamples(cx, cy, hr, hr * 0.955, 22), cx, cy, hr, hr * 0.955, 1.15, 6)
       : null;
-    let s = FLUFF ? path(shape, PAL.fur, true) : ellipse(cx, cy, 6.6, 6.3, PAL.fur, true);
-    s += ellipse(cx - side * 0.6, cy + 0.9, 4.6, 4.3, PAL.furDk, false, 'opacity="0.28"');
+    let s = FLUFF ? path(shape, PAL.fur, true) : ellipse(cx, cy, hr, hr * 0.955, PAL.fur, true);
+    s += ellipse(cx - side * 0.6, cy + 0.9, GEO_CUR.haunchShadeX, GEO_CUR.haunchShadeY, PAL.furDk, false, 'opacity="0.28"');
     return s;
   }
 
@@ -422,11 +432,14 @@
   // Ear: two arcs meeting at a sharp apex. Both anchors sit on the head's
   // surface so the outline reads as continuous.
   function earGeom(side) {
-    const outer = headSurfaceAt(side, HEAD.y - 10.9);
-    const inner = headSurfaceAt(side, HEAD.y - 16.1);
+    // the long-haired breed has noticeably bigger, wider-set ears
+    const es = GEO_CUR.earScale || 1;
+    const ew = GEO_CUR.earWide || 0;
+    const outer = headSurfaceAt(side, HEAD.y - 10.9 * es);
+    const inner = headSurfaceAt(side, HEAD.y - 16.1 * es);
     const tip = {
-      x: HEAD.x + side * 12.6,
-      y: HEAD.y - 21.8,
+      x: HEAD.x + side * (12.6 * es + ew),
+      y: HEAD.y - 21.8 * es,
     };
     return { outer, inner, tip };
   }
@@ -663,13 +676,13 @@
   function buildTail() {
     // the plume is fatter than the tabby's whip, so its outline has to be too
     // or the stroke sinks inside the segment circles
-    const ulW = PATTERN === 'points' ? 7.9 : 5.8;
+    const ulW = PATTERN === 'points' ? 8.8 : 5.8;
     let s = `<path id="tailUnder" fill="none" stroke="${PAL.outline}" stroke-width="${ulW}" stroke-linecap="round" stroke-linejoin="round"/>`;
     for (let i = 0; i < TAIL_SEGMENTS; i++) {
       const t = i / (TAIL_SEGMENTS - 1);
       // a pointed breed's tail is a long-haired plume: fat at the base and
       // tapering hard, or it reads as a wooden stick
-      const r = PATTERN === 'points' ? 4.15 - t * 1.55 : 2.95 - t * 0.65;
+      const r = PATTERN === 'points' ? 4.6 - t * 1.35 : 2.95 - t * 0.65;
       const band = Math.floor(i / 1.7) % 3;
       let core;
       if (PATTERN === 'points') {
@@ -690,11 +703,12 @@
     const headD = FLUFF
       ? furOutline(
           squircleSamples(HEAD.x, HEAD.y, HEAD_RX, HEAD_RY, HEAD_K, HEAD_KB, 16),
-          HEAD.x, HEAD.y, HEAD_RX, HEAD_RY, 1.85, 12
+          HEAD.x, HEAD.y, HEAD_RX, HEAD_RY, GEO_CUR.furAmp || 1.85, GEO_CUR.furCycles || 12
         )
       : squircle(HEAD.x, HEAD.y, HEAD_RX, HEAD_RY, HEAD_K, HEAD_KB);
     const bd = FLUFF
-      ? furOutline(bodySamples(9), G.cx, 64, 16, 15, 1.5, 14)
+      ? furOutline(bodySamples(9), G.cx, 64, 16, 15,
+                   (GEO_CUR.furAmp || 1.85) * 0.8, (GEO_CUR.furCycles || 12) + 2)
       : bodyPath();
 
     defs.innerHTML =
@@ -748,7 +762,7 @@
     SHOULDER: { L: { x: 35.5, y: 58.5 }, R: { x: 54.5, y: 58.5 } },
     TAIL_LEN: 10.5,
     TAIL_CURVE: [-0.28, -0.34],
-    TAIL_ANGLE_OFFSET: 30,
+    get TAIL_ANGLE_OFFSET() { return TAIL_OFFSET; },
 
     G,
     BODY,

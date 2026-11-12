@@ -83,7 +83,10 @@ function createWindow() {
   if (EYES) q.push('eyes=' + encodeURIComponent(EYES));
   if (CURSOR) q.push('cursor=' + encodeURIComponent(CURSOR));
   q.push('breed=' + encodeURIComponent(currentBreed || storedBreed()));
-  if (SHOT) q.push('shot=1', 'bg=1', 'freeze=1');
+  if (SHOT) q.push('shot=1', 'freeze=1');
+  // --shot-clean keeps the background transparent so the silhouette can be
+  // trimmed and compared against a reference image
+  if (SHOT && !ARGS.includes('--shot-clean')) q.push('bg=1');
   if (process.env.MIKAN_DEBUG) q.push('debug=1');
   const url = 'file://' + path.join(__dirname, 'src', 'index.html').replace(/\\/g, '/') + (q.length ? '?' + q.join('&') : '');
   win.loadURL(url);
