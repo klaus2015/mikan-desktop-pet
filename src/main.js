@@ -17,6 +17,10 @@
   const BG = params.get('bg') === '1';
   const FORCE = params.get('state');
   const DEBUG = params.get('debug') === '1';
+  // Screenshot mode freezes every random/time-driven detail (blink, tail wag,
+  // breathing) so two renders of the same code are pixel-identical and can be
+  // diffed as a regression check.
+  const FREEZE = params.get('freeze') === '1';
 
   if (BG) document.body.classList.add('with-bg');
   if (FORCE) brain.decide = function () { return FORCE; };
@@ -245,6 +249,15 @@
     }
 
     if (DEMO) demo.tick(now);
+
+    if (FREEZE) {
+      // pin the things that would otherwise vary between runs
+      pet.time = 3.0;
+      pet.tailPhase = 1.2;
+      pet.idlePhase = 0;
+      pet.blinkIn = 9999;
+      pet.blinkT = 0;
+    }
 
     brain.update(dt);
     pet.update(dt);

@@ -147,6 +147,7 @@
   // ---------------------------------------------------------------- helpers
 
   const n = (v) => (Math.round(v * 100) / 100).toString();
+  const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
 
   function squircle(cx, cy, rx, ry, k, kb) {
     if (kb === undefined) kb = k;
@@ -160,6 +161,97 @@
       `C${n(cx - rx * kb)} ${n(cy + ry)} ${n(cx - rx)} ${n(cy + ry * kb)} ${L} ` +
       `C${n(cx - rx)} ${n(cy - ry * k)} ${n(cx - rx * k)} ${n(cy - ry)} ${T}Z`
     );
+  }
+
+  /* Sample the torso's cubic chain so the fur outline can follow the real
+   * silhouette instead of an ellipse that only roughly fits it. */
+  function bodySamples(per) {
+    const x = G.cx;
+    const sh = 9.4;
+    const hip = 15.4;
+    const top = 52.5;
+    const ground = 79;
+    const segs = [
+      [[x - sh, top + 6], [x - sh, top + 1], [x - sh + 3, top], [x, top]],
+      [[x, top], [x + sh - 3, top], [x + sh, top + 1], [x + sh, top + 6]],
+      [[x + sh, top + 6], [x + sh + 2.4, top + 12], [x + hip, top + 15], [x + hip, ground - 6]],
+      [[x + hip, ground - 6], [x + hip, ground - 1.6], [x + hip - 4, ground], [x + hip - 7.2, ground]],
+      [[x - hip + 7.2, ground], [x - hip + 4, ground], [x - hip, ground - 1.6], [x - hip, ground - 6]],
+      [[x - hip, ground - 6], [x - hip, top + 15], [x - sh - 2.4, top + 12], [x - sh, top + 6]],
+    ];
+    const out = [];
+    for (const [p0, p1, p2, p3] of segs) {
+      for (let i = 0; i < per; i++) {
+        const t = i / per;
+        const u = 1 - t;
+        out.push([
+          u * u * u * p0[0] + 3 * u * u * t * p1[0] + 3 * u * t * t * p2[0] + t * t * t * p3[0],
+          u * u * u * p0[1] + 3 * u * u * t * p1[1] + 3 * u * t * t * p2[1] + t * t * t * p3[1],
+        ]);
+      }
+    }
+    return out;
+  }
+
+  function ellipseSamples(cx, cy, rx, ry, per) {
+    const out = [];
+    for (let i = 0; i < per; i++) {
+      const a = (i / per) * Math.PI * 2;
+      out.push([cx + rx * Math.cos(a), cy + ry * Math.sin(a)]);
+    }
+    return out;
+  }
+
+
+  /* Sample the very same cubic squircle() draws, so a fur outline can be built
+   * on top of it without drifting away from the geometry the ears and the
+   * clips are anchored to. */
+  function squircleSamples(cx, cy, rx, ry, k, kb, per) {
+    const T = [cx, cy - ry];
+    const R = [cx + rx, cy];
+    const B = [cx, cy + ry];
+    const L = [cx - rx, cy];
+    const segs = [
+      [T, [cx + rx * k, cy - ry], [cx + rx, cy - ry * k], R],
+      [R, [cx + rx, cy + ry * kb], [cx + rx * kb, cy + ry], B],
+      [B, [cx - rx * kb, cy + ry], [cx - rx, cy + ry * kb], L],
+      [L, [cx - rx, cy - ry * k], [cx - rx * k, cy - ry], T],
+    ];
+    const out = [];
+    for (const [p0, p1, p2, p3] of segs) {
+      for (let i = 0; i < per; i++) {
+        const t = i / per;
+        const u = 1 - t;
+        out.push([
+          u * u * u * p0[0] + 3 * u * u * t * p1[0] + 3 * u * t * t * p2[0] + t * t * t * p3[0],
+          u * u * u * p0[1] + 3 * u * u * t * p1[1] + 3 * u * t * t * p2[1] + t * t * t * p3[1],
+        ]);
+      }
+    }
+    return out;
+  }
+
+  /* Push every sample radially outward by a sine ripple: that is what turns a
+   * bald squircle into a long-haired silhouette. The ripple is weighted toward
+   * the cheeks — the reference is smooth on the crown and fluffy at the sides. */
+  function furOutline(samples, cx, cy, rx, ry, amp, cycles) {
+    const N = samples.length;
+    let d = '';
+    for (let i = 0; i < N; i++) {
+      const [x, y] = samples[i];
+      const dx = x - cx;
+      const dy = y - cy;
+      const len = Math.hypot(dx, dy) || 1;
+      const below = clamp((y - cy) / ry, -1, 1) * 0.5 + 0.5;   // 0 top → 1 bottom
+      const weight = 0.30 + 0.70 * below;
+      const phase = (i / N) * Math.PI * 2 * cycles;
+      // two harmonics: a single sine reads as a gear, the second one breaks
+      // the regularity into something that looks hand-drawn
+      const ripple = 0.55 + 0.32 * Math.sin(phase) + 0.16 * Math.sin(phase * 2.7 + 1.1);
+      const push = amp * weight * ripple;
+      d += (i === 0 ? 'M' : 'L') + n(x + (dx / len) * push) + ' ' + n(y + (dy / len) * push) + ' ';
+    }
+    return d + 'Z';
   }
 
   const OUT = `stroke="${PAL.outline}" stroke-width="0.8" stroke-linejoin="round" paint-order="stroke"`;
@@ -270,7 +362,10 @@
   function buildHaunch(side) {
     const cx = BODY.x + side * 13.0;
     const cy = 71.6;
-    let s = ellipse(cx, cy, 6.6, 6.3, PAL.fur, true);
+    const shape = FLUFF
+      ? furOutline(ellipseSamples(cx, cy, 6.6, 6.3, 22), cx, cy, 6.6, 6.3, 1.15, 6)
+      : null;
+    let s = FLUFF ? path(shape, PAL.fur, true) : ellipse(cx, cy, 6.6, 6.3, PAL.fur, true);
     s += ellipse(cx - side * 0.6, cy + 0.9, 4.6, 4.3, PAL.furDk, false, 'opacity="0.28"');
     return s;
   }
@@ -566,12 +661,15 @@
   const TAIL_SEGMENTS = 14;
 
   function buildTail() {
-    let s = `<path id="tailUnder" fill="none" stroke="${PAL.outline}" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round"/>`;
+    // the plume is fatter than the tabby's whip, so its outline has to be too
+    // or the stroke sinks inside the segment circles
+    const ulW = PATTERN === 'points' ? 7.9 : 5.8;
+    let s = `<path id="tailUnder" fill="none" stroke="${PAL.outline}" stroke-width="${ulW}" stroke-linecap="round" stroke-linejoin="round"/>`;
     for (let i = 0; i < TAIL_SEGMENTS; i++) {
       const t = i / (TAIL_SEGMENTS - 1);
       // a pointed breed's tail is a long-haired plume: fat at the base and
       // tapering hard, or it reads as a wooden stick
-      const r = PATTERN === 'points' ? 3.75 - t * 1.7 : 2.95 - t * 0.65;
+      const r = PATTERN === 'points' ? 4.15 - t * 1.55 : 2.95 - t * 0.65;
       const band = Math.floor(i / 1.7) % 3;
       let core;
       if (PATTERN === 'points') {
@@ -587,8 +685,17 @@
   // ---------------------------------------------------------------- assemble
 
   function build(scene, defs) {
-    const headD = squircle(HEAD.x, HEAD.y, HEAD_RX, HEAD_RY, HEAD_K, HEAD_KB);
-    const bd = bodyPath();
+    // tabby keeps the plain squircle; the long-haired breed gets a fur outline
+    // built on top of the same curve, so ears/clips stay anchored
+    const headD = FLUFF
+      ? furOutline(
+          squircleSamples(HEAD.x, HEAD.y, HEAD_RX, HEAD_RY, HEAD_K, HEAD_KB, 16),
+          HEAD.x, HEAD.y, HEAD_RX, HEAD_RY, 1.85, 12
+        )
+      : squircle(HEAD.x, HEAD.y, HEAD_RX, HEAD_RY, HEAD_K, HEAD_KB);
+    const bd = FLUFF
+      ? furOutline(bodySamples(9), G.cx, 64, 16, 15, 1.5, 14)
+      : bodyPath();
 
     defs.innerHTML =
       `<clipPath id="clip-head"><path d="${headD}"/></clipPath>` +
