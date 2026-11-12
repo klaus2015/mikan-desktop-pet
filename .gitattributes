@@ -1,0 +1,10 @@
+# Normalise line endings in the repo; check them out as LF everywhere.
+* text=auto eol=lf
+
+# Windows launcher scripts stay CRLF so they run in PowerShell 5.1 too.
+*.ps1 text eol=crlf
+
+# Binaries
+*.png binary
+*.exe binary
+*.ico binary

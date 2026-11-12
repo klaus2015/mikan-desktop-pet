@@ -1,0 +1,60 @@
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: transparent;
+  user-select: none;
+  cursor: default;
+}
+
+body.with-bg {
+  background:
+    radial-gradient(120% 90% at 20% 0%, #3f5a86 0%, #26344d 45%, #161d2b 100%);
+}
+
+body.with-bg::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.10), transparent 32%),
+    repeating-linear-gradient(90deg, rgba(255,255,255,0.045) 0 1px, transparent 1px 44px);
+  pointer-events: none;
+}
+
+#stage {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: end center;
+  pointer-events: none;
+}
+
+#pet {
+  display: block;
+  overflow: visible;
+  pointer-events: auto;
+}
+
+body.pixel #pet {
+  image-rendering: pixelated;
+}
+
+/* a soft contact shadow keeps the cat from looking pasted on
+   (ground line is viewBox y=79 -> 316px from the top of a 360px window) */
+#stage::after {
+  content: "";
+  position: absolute;
+  bottom: 34px;
+  width: 150px;
+  height: 16px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(0, 0, 0, 0.28), rgba(0, 0, 0, 0));
+  pointer-events: none;
+}
+
+body.with-bg #stage::after {
+  background: radial-gradient(closest-side, rgba(0, 0, 0, 0.45), rgba(0, 0, 0, 0));
+}

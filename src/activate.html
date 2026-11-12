@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<title>激活 Mikan</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; height: 100%;
+    background: #141822;
+    color: #E8EBF2;
+    font-family: "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+    user-select: none;
+  }
+  body {
+    display: flex; flex-direction: column;
+    padding: 26px 28px 20px;
+    -webkit-app-region: drag;
+  }
+  h1 { margin: 0 0 4px; font-size: 18px; letter-spacing: .5px; }
+  p.sub { margin: 0 0 18px; font-size: 12px; color: #8b93a7; line-height: 1.6; }
+  input {
+    -webkit-app-region: no-drag;
+    width: 100%; padding: 11px 12px;
+    background: #1c2130; border: 1px solid #2c3346; border-radius: 8px;
+    color: #E8EBF2; font-size: 13px; font-family: ui-monospace, Consolas, monospace;
+    outline: none;
+  }
+  input:focus { border-color: #4a5674; }
+  button {
+    -webkit-app-region: no-drag;
+    width: 100%; padding: 11px; margin-top: 12px;
+    border: 0; border-radius: 8px; cursor: pointer;
+    background: #F2A25C; color: #201408; font-weight: 600; font-size: 13px;
+  }
+  button:disabled { opacity: .55; cursor: default; }
+  .msg { margin-top: 10px; font-size: 12px; min-height: 16px; line-height: 1.5; }
+  .msg.err { color: #f08a8a; }
+  .msg.ok { color: #86c56b; }
+  .foot {
+    margin-top: auto; display: flex; justify-content: space-between;
+    font-size: 11px; color: #6b7488;
+  }
+  .foot a { color: #8fa4c8; text-decoration: none; -webkit-app-region: no-drag; }
+  .foot a:hover { text-decoration: underline; }
+  .close {
+    position: absolute; top: 10px; right: 12px;
+    -webkit-app-region: no-drag; cursor: pointer;
+    color: #5c657a; font-size: 16px; line-height: 1;
+  }
+</style>
+</head>
+<body>
+  <span class="close" id="close">✕</span>
+  <h1>激活 Mikan</h1>
+  <p class="sub">输入购买后邮件里收到的许可证密钥。<br>一次购买可激活多台设备。</p>
+  <input id="key" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" spellcheck="false" autocomplete="off" />
+  <button id="go">激活</button>
+  <div class="msg" id="msg"></div>
+  <div class="foot">
+    <span>还没有密钥？</span>
+    <a href="#" id="buy">去购买 →</a>
+  </div>
+  <script src="activate.js"></script>
+</body>
+</html>

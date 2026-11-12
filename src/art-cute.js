@@ -1,0 +1,658 @@
+/* Mikan — reference-matched chibi rig.
+ *
+ * Proportions are taken from measurements of shots/image_*.png, normalized by
+ * the cat's total height H (ear tip to ground):
+ *
+ *   head width   0.64 H        head height  0.42 H
+ *   eye centres  0.76 down the head           eye separation 0.21 H
+ *   eye (iris)   0.12 H tall                  muzzle top flush with eye bottom
+ *   body width   0.63 H at the hips
+ *
+ * So: a big striped dome of a head with a small face low on it, a pear body,
+ * and a thick banded tail with a cream tip.
+ */
+(function () {
+  const BASE_PAL = {
+    outline: '#D9803A',
+    outlineDk: '#C4702C',
+    fur:     '#F5A34C',
+    furDk:   '#E8913C',
+    furLt:   '#FBC079',
+    stripe:  '#D07C2E',
+    stripeDk:'#C4702C',
+    cream:   '#FDF4E8',
+    creamDk: '#EFDCC6',
+    tan:     '#F0D6BC',
+    nose:    '#F08C8C',
+    mouth:   '#5A2E22',
+    tongue:  '#EF7E7E',
+    earIn:   '#F7B3B3',
+    white:   '#FFFFFF',
+    blush:   '#F9A08E',
+    pink:    '#F7A0B4',
+    bark:    '#A87850',
+    barkDk:  '#86593A',
+    leaf:    '#7FBD5C',
+    leafDk:  '#5F9B43',
+    leafLt:  '#A3D67F',
+    paper:   '#FFFFFF',
+    paperLn: '#DCE3EC',
+    key:     '#3A3F4A',
+    keyTop:  '#59606E',
+    zzz:     '#9AA9C0',
+    // accent = the "point" colour on colour-pointed breeds (mask, ears, tail)
+    accent:  '#D07C2E',
+    accentDk:'#C4702C',
+  };
+
+  /* Breeds share one skeleton — they differ only in palette, silhouette and
+   * in how the coat is patterned. `pattern: 'stripes'` draws tabby bars;
+   * `'points'` draws a colour mask on the head plus dark ears and tail. */
+  const BREEDS = {
+    tabby: {
+      pattern: 'stripes',
+      fluff: false,
+      eye: 'amber',
+      geo: 'smooth',
+    },
+    ragdoll: {
+      pattern: 'points',
+      fluff: true,
+      eye: 'gold',
+      geo: 'fluff',
+      pal: {
+        outline:  '#8A6248',
+        outlineDk:'#6E4A32',
+        fur:      '#FDF3E7',   // cream coat, sampled from the reference
+        furDk:    '#EFE1CE',
+        furLt:    '#FFFCF7',
+        cream:    '#FFFFFF',
+        creamDk:  '#F3E9DC',
+        tan:      '#EADCCB',
+        accent:   '#C89C78',   // the tan-brown points
+        accentDk: '#AF8560',
+        stripe:   '#C89C78',
+        stripeDk: '#AF8560',
+        nose:     '#F09A9A',
+        earIn:    '#F0B4AC',
+        mouth:    '#4A2A22',
+        blush:    '#F7A9A0',
+      },
+    },
+  };
+
+  const EYES = {
+    amber:  { iris: '#F3B540', irisShade: '#DA8D2A', pupil: '#241812' },
+    copper: { iris: '#D98B45', irisShade: '#B06420', pupil: '#241812' },
+    green:  { iris: '#9BC46B', irisShade: '#6E9E48', pupil: '#241812' },
+    gold:   { iris: '#E0A850', irisShade: '#BE8636', pupil: '#2A1A12' },
+    bean:   { iris: '#241812', irisShade: '#241812', pupil: '#241812' },
+  };
+
+  const params = new URLSearchParams(location.search);
+  let BREED, PATTERN, FLUFF, PAL, EYE, BEAN, GEO_CUR;
+
+  /** Re-resolve every breed-dependent constant. Safe to call at runtime: the
+   *  next build() call repaints with the new coat. */
+  function configure(breedName) {
+    BREED = BREEDS[breedName] || BREEDS.tabby;
+    PATTERN = BREED.pattern;
+    FLUFF = !!BREED.fluff;
+    PAL = Object.assign({}, BASE_PAL, BREED.pal || {});
+    EYE = EYES[params.get('eyes')] || EYES[BREED.eye] || EYES.amber;
+    BEAN = EYE === EYES.bean;
+    GEO_CUR = GEO[BREED.geo || 'smooth'] || GEO.smooth;
+    HEAD_RX = GEO_CUR.headRX;
+    HEAD_RY = GEO_CUR.headRY;
+    HEAD_K = GEO_CUR.headK;
+    HEAD_KB = GEO_CUR.headKB;
+  }
+
+  // ---------------------------------------------------------------- geometry
+
+  const G = {
+    cx: 45,
+    ground: 79,
+    bodyY: -11,
+    headY: -40.5,      // head centre (45, 38.5)
+    pawX: 5.8,
+    pawY: -2.4,
+    tailX: 10.0,
+    tailY: -11.0,
+  };
+
+  /* Per-breed silhouette. `smooth` is byte-for-byte the original tabby
+   * geometry; `fluff` is the long-haired variant. Anything that derives from
+   * the head curve (ear anchors, cheek fringe) follows automatically, but the
+   * hand-placed stripes/mask/muzzle are authored against HEAD_RX/HEAD_RY and
+   * were retuned for the fluffier head. */
+  const GEO = {
+    smooth: { headRX: 21.0, headRY: 17.5, headK: 0.60, headKB: 0.66 },
+    fluff:  { headRX: 22.4, headRY: 18.3, headK: 0.62, headKB: 0.69 },
+  };
+
+  const BODY = { x: G.cx, y: G.ground + G.bodyY };
+  const HEAD = { x: G.cx, y: G.ground + G.headY };
+  let HEAD_RX = 21.0;
+  let HEAD_RY = 17.5;
+  let HEAD_K = 0.60;
+  let HEAD_KB = 0.66;
+  const EYE_POS = { dx: 6.8, y: HEAD.y - 1.0, gaze: 0.8 };
+  const BASE_SCALE = 0.72;
+  const HEAD_SCREEN = { x: G.cx, y: G.ground + (HEAD.y - G.ground) * BASE_SCALE };
+
+  // resolve the breed now that GEO and the mutable head dimensions exist
+  configure(params.get('breed') || 'tabby');
+
+  // ---------------------------------------------------------------- helpers
+
+  const n = (v) => (Math.round(v * 100) / 100).toString();
+
+  function squircle(cx, cy, rx, ry, k, kb) {
+    if (kb === undefined) kb = k;
+    const T = `${n(cx)} ${n(cy - ry)}`;
+    const R = `${n(cx + rx)} ${n(cy)}`;
+    const B = `${n(cx)} ${n(cy + ry)}`;
+    const L = `${n(cx - rx)} ${n(cy)}`;
+    return (
+      `M${T} C${n(cx + rx * k)} ${n(cy - ry)} ${n(cx + rx)} ${n(cy - ry * k)} ${R} ` +
+      `C${n(cx + rx)} ${n(cy + ry * kb)} ${n(cx + rx * kb)} ${n(cy + ry)} ${B} ` +
+      `C${n(cx - rx * kb)} ${n(cy + ry)} ${n(cx - rx)} ${n(cy + ry * kb)} ${L} ` +
+      `C${n(cx - rx)} ${n(cy - ry * k)} ${n(cx - rx * k)} ${n(cy - ry)} ${T}Z`
+    );
+  }
+
+  const OUT = `stroke="${PAL.outline}" stroke-width="0.8" stroke-linejoin="round" paint-order="stroke"`;
+
+  function path(d, fill, outlined, extra) {
+    return `<path d="${d}" fill="${fill}" ${outlined ? OUT : ''} ${extra || ''}/>`;
+  }
+
+  function ellipse(cx, cy, rx, ry, fill, outlined, extra) {
+    return `<ellipse cx="${n(cx)}" cy="${n(cy)}" rx="${n(rx)}" ry="${n(ry)}" fill="${fill}" ${outlined ? OUT : ''} ${extra || ''}/>`;
+  }
+
+  function stroke(d, color, w, extra) {
+    return `<path d="${d}" fill="none" stroke="${color}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" ${extra || ''}/>`;
+  }
+
+  // ---------------------------------------------------------------- pieces
+
+  // Torso: a narrow pear. The width at the bottom comes from the two haunch
+  // lobes, NOT from the torso itself (that is what the reference does).
+  function bodyPath() {
+    const x = G.cx;
+    const sh = 9.4;
+    const hip = 15.4;
+    const top = 52.5;
+    const ground = 79;
+    return (
+      `M${n(x - sh)} ${n(top + 6)} ` +
+      `C${n(x - sh)} ${n(top + 1)} ${n(x - sh + 3)} ${n(top)} ${n(x)} ${n(top)} ` +
+      `C${n(x + sh - 3)} ${n(top)} ${n(x + sh)} ${n(top + 1)} ${n(x + sh)} ${n(top + 6)} ` +
+      `C${n(x + sh + 2.4)} ${n(top + 12)} ${n(x + hip)} ${n(top + 15)} ${n(x + hip)} ${n(ground - 6)} ` +
+      `C${n(x + hip)} ${n(ground - 1.6)} ${n(x + hip - 4)} ${n(ground)} ${n(x + hip - 7.2)} ${n(ground)} ` +
+      `L${n(x - hip + 7.2)} ${n(ground)} ` +
+      `C${n(x - hip + 4)} ${n(ground)} ${n(x - hip)} ${n(ground - 1.6)} ${n(x - hip)} ${n(ground - 6)} ` +
+      `C${n(x - hip)} ${n(top + 15)} ${n(x - sh - 2.4)} ${n(top + 12)} ${n(x - sh)} ${n(top + 6)} Z`
+    );
+  }
+
+  function buildBody(d) {
+    let s = path(d, PAL.fur, true);
+    s += `<g clip-path="url(#clip-body)">`;
+    s += ellipse(BODY.x + 8, BODY.y + 1, 8, 12, PAL.furDk, false, 'opacity="0.16"');
+    // cream belly
+    s += ellipse(BODY.x, BODY.y + 3.0, 7.0, 9.6, PAL.cream);
+    // flank stripes — colour-pointed breeds have none
+    if (PATTERN !== 'points') {
+      for (let i = 0; i < 3; i++) {
+        const y = 55 + i * 5.2;
+        const x0 = BODY.x - 13.2 + i * 0.5;
+        s += stroke(`M${n(x0)} ${n(y)} Q${n(x0 + 2.4)} ${n(y + 1.3)} ${n(x0 + 3.9)} ${n(y + 3.2)}`, PAL.stripe, 1.5);
+        s += stroke(`M${n(2 * BODY.x - x0)} ${n(y)} Q${n(2 * BODY.x - x0 - 2.4)} ${n(y + 1.3)} ${n(2 * BODY.x - x0 - 3.9)} ${n(y + 3.2)}`, PAL.stripe, 1.5);
+      }
+    }
+    // soft shadow where each haunch tucks under the torso (no hard line)
+    s += ellipse(BODY.x - 11.6, 70.4, 5.0, 6.2, PAL.furDk, false, 'opacity="0.22"');
+    s += ellipse(BODY.x + 11.6, 70.4, 5.0, 6.2, PAL.furDk, false, 'opacity="0.22"');
+    s += `</g>`;
+    return s;
+  }
+
+  /* Long-haired chest: a scalloped ruff hanging under the chin. It lives in
+   * the head layer so it overlaps the chest instead of being clipped away by
+   * the torso outline; scallops are what read as fur at this size. */
+  /* Long-haired cheek fur: a soft scalloped fringe that follows the head
+   * contour and pushes out only a little. Big spikes read as sawteeth. */
+  function buildTufts() {
+    let s = '';
+    for (const side of [-1, 1]) {
+      const pts = [-2.6, 0.8, 4.2, 7.6, 11.0].map((dy) => headSurfaceAt(side, HEAD.y + dy));
+      let wave = `M${n(pts[0].x)} ${n(pts[0].y)}`;
+      for (let i = 1; i < pts.length; i++) {
+        const a = pts[i - 1], b = pts[i];
+        wave += ` Q${n((a.x + b.x) / 2 + side * 1.5)} ${n((a.y + b.y) / 2)} ${n(b.x)} ${n(b.y)}`;
+      }
+      const last = pts[pts.length - 1];
+      const first = pts[0];
+      const closed = `${wave} L${n(last.x - side * 5)} ${n(last.y)} L${n(first.x - side * 5)} ${n(first.y)} Z`;
+      s += path(closed, PAL.fur, false);
+      s += `<path d="${wave}" fill="none" stroke="${PAL.outline}" stroke-width="0.75" stroke-linecap="round"/>`;
+    }
+    return s;
+  }
+
+  /* Long-haired chest: the reference keeps the chest the same cream as the
+   * body and only suggests fur with line work. A filled shape just reads as a
+   * bib, so this is strands, not a blob. */
+  function buildRuff() {
+    const cx = HEAD.x;
+    const topY = HEAD.y + 14.2;
+    let s = '';
+    const strands = [
+      [-7.4, 1.2, -9.2, 5.4, -6.6, 7.6],
+      [-3.0, 0.2, -4.4, 5.2, -2.6, 8.2],
+      [3.0, 0.2, 4.4, 5.2, 2.6, 8.2],
+      [7.4, 1.2, 9.2, 5.4, 6.6, 7.6],
+    ];
+    for (const [x0, dy0, x1, dy1, x2, dy2] of strands) {
+      s += stroke(
+        `M${n(cx + x0)} ${n(topY + dy0)} Q${n(cx + x1)} ${n(topY + dy1)} ${n(cx + x2)} ${n(topY + dy2)}`,
+        PAL.creamDk, 0.8, 'opacity="0.75"'
+      );
+    }
+    return s;
+  }
+
+  // The haunches sit BEHIND the torso: they only bulge out at the bottom
+  // corners, and a fold line on the torso reads as where they tuck under.
+  function buildHaunch(side) {
+    const cx = BODY.x + side * 13.0;
+    const cy = 71.6;
+    let s = ellipse(cx, cy, 6.6, 6.3, PAL.fur, true);
+    s += ellipse(cx - side * 0.6, cy + 0.9, 4.6, 4.3, PAL.furDk, false, 'opacity="0.28"');
+    return s;
+  }
+
+  function buildHaunchStub() {
+    return '';   // kept so old call sites stay valid
+  }
+
+  // A raised front leg: the rig redraws this path from the shoulder to the
+  // paw each frame, so the paw never floats on its own during grooming.
+  function buildArm(side) {
+    const id = side < 0 ? 'L' : 'R';
+    return `<path id="arm${id}Out" fill="none" stroke="${PAL.outline}" stroke-width="4.3" stroke-linecap="round" opacity="0"/>` +
+      `<path id="arm${id}" fill="none" stroke="${PAL.fur}" stroke-width="3.1" stroke-linecap="round" opacity="0"/>`;
+  }
+
+  function buildPaw(side) {
+    const cx = BODY.x + side * G.pawX;
+    const cy = G.ground - 2.4;
+    let s = ellipse(cx, cy, 4.3, 2.9, PAL.cream, true);
+    s += stroke(`M${n(cx - 1.1)} ${n(cy + 0.1)} L${n(cx - 1.1)} ${n(cy + 1.5)}`, PAL.creamDk, 0.65);
+    s += stroke(`M${n(cx + 1.1)} ${n(cy + 0.1)} L${n(cx + 1.1)} ${n(cy + 1.5)}`, PAL.creamDk, 0.65);
+    return s;
+  }
+
+  // --- head surface sampling -------------------------------------------------
+  // The head's top corners are a cubic; solve it for the point at a given y so
+  // the ear anchors land exactly on the silhouette (that is what removes the
+  // seam — the ear's stroke starts on the outline, not inside the fur).
+  function headCornerPoint(side, t) {
+    const k = 0.60;
+    const P0 = { x: HEAD.x, y: HEAD.y - HEAD_RY };
+    const P1 = { x: HEAD.x + side * HEAD_RX * k, y: HEAD.y - HEAD_RY };
+    const P2 = { x: HEAD.x + side * HEAD_RX, y: HEAD.y - HEAD_RY * k };
+    const P3 = { x: HEAD.x + side * HEAD_RX, y: HEAD.y };
+    const u = 1 - t;
+    return {
+      x: u * u * u * P0.x + 3 * u * u * t * P1.x + 3 * u * t * t * P2.x + t * t * t * P3.x,
+      y: u * u * u * P0.y + 3 * u * u * t * P1.y + 3 * u * t * t * P2.y + t * t * t * P3.y,
+    };
+  }
+
+  function headSurfaceAt(side, yTarget) {
+    let best = null;
+    let bd = 1e9;
+    for (let i = 0; i <= 80; i++) {
+      const p = headCornerPoint(side, i / 80);
+      const d = Math.abs(p.y - yTarget);
+      if (d < bd) { bd = d; best = p; }
+    }
+    return best;
+  }
+
+  // Ear: two arcs meeting at a sharp apex. Both anchors sit on the head's
+  // surface so the outline reads as continuous.
+  function earGeom(side) {
+    const outer = headSurfaceAt(side, HEAD.y - 10.9);
+    const inner = headSurfaceAt(side, HEAD.y - 16.1);
+    const tip = {
+      x: HEAD.x + side * 12.6,
+      y: HEAD.y - 21.8,
+    };
+    return { outer, inner, tip };
+  }
+
+  // Both edges are arcs (quadratics) and the apex is rounded off with a short
+  // fillet — the reference's ears are soft-tipped, not spikes.
+  function earEdges(side, shrink) {
+    const g = earGeom(side);
+    const s = shrink || 1;
+    const c = HEAD;                        // shrink toward the crown anchor
+    const px = (p) => ({ x: c.x + (p.x - c.x) * s, y: c.y + (p.y - c.y) * s });
+    const o = px(g.outer);
+    const i = px(g.inner);
+    const t = px(g.tip);
+    const mid = { x: (o.x + t.x) / 2, y: (o.y + t.y) / 2 };
+    const mid2 = { x: (i.x + t.x) / 2, y: (i.y + t.y) / 2 };
+    // bow outward on the outer edge, gentle inward curve on the inner edge
+    const c1 = { x: mid.x + side * 1.7, y: mid.y - 0.4 };
+    const c2 = { x: mid2.x + side * 0.3, y: mid2.y - 1.0 };
+
+    // apex fillet: stop each edge short of the tip and bridge them with a curve
+    const fil = 1.9 * s;
+    const nz = (v) => {
+      const l = Math.hypot(v.x, v.y) || 1;
+      return { x: v.x / l, y: v.y / l };
+    };
+    const d1 = nz({ x: c1.x - t.x, y: c1.y - t.y });
+    const d2 = nz({ x: c2.x - t.x, y: c2.y - t.y });
+    const a = { x: t.x + d1.x * fil, y: t.y + d1.y * fil };
+    const b = { x: t.x + d2.x * fil, y: t.y + d2.y * fil };
+    return { o, i, t, c1, c2, a, b, fil };
+  }
+
+  // One consistent outline used by the fill, the stroke and the pink inset.
+  function earOutline(side, shrink) {
+    const { o, i, c1, c2, t, a, b } = earEdges(side, shrink);
+    return `M${n(o.x)} ${n(o.y)} Q${n(c1.x)} ${n(c1.y)} ${n(a.x)} ${n(a.y)} ` +
+      `Q${n(t.x)} ${n(t.y)} ${n(b.x)} ${n(b.y)} ` +
+      `Q${n(c2.x)} ${n(c2.y)} ${n(i.x)} ${n(i.y)}`;
+  }
+
+  function earFillPath(side) {
+    const { o, i } = earEdges(side);
+    const deep = 9;
+    return `${earOutline(side)} L${n(i.x)} ${n(i.y + deep)} L${n(o.x)} ${n(o.y + deep)} Z`;
+  }
+
+  function earEdgePath(side) {
+    return earOutline(side);
+  }
+
+  // Pink inner: the ear outline shrunk about the EAR's own centroid (shrinking
+  // about the head centre used to drag it down inside the skull, where the
+  // forehead stripes then painted over it).
+  function earInnerPath(side) {
+    const { o, i, t, c1, c2, a, b } = earEdges(side);
+    const cx = (o.x + i.x + t.x) / 3;
+    const cy = (o.y + i.y + t.y) / 3;
+    const k = 0.66;
+    const P = (q) => ({ x: cx + (q.x - cx) * k, y: cy + (q.y - cy) * k });
+    const o2 = P(o), i2 = P(i), t2 = P(t), c12 = P(c1), c22 = P(c2), a2 = P(a), b2 = P(b);
+    const mid = { x: (o2.x + i2.x) / 2, y: (o2.y + i2.y) / 2 + 0.8 };
+    return `M${n(o2.x)} ${n(o2.y)} Q${n(c12.x)} ${n(c12.y)} ${n(a2.x)} ${n(a2.y)} ` +
+      `Q${n(t2.x)} ${n(t2.y + 0.8)} ${n(b2.x)} ${n(b2.y)} ` +
+      `Q${n(c22.x)} ${n(c22.y)} ${n(i2.x)} ${n(i2.y)} ` +
+      `Q${n(mid.x)} ${n(mid.y)} ${n(o2.x)} ${n(o2.y)} Z`;
+  }
+
+  function buildEar(side) {
+    // colour-pointed breeds have dark ears with a pink interior showing through
+    const outer = PATTERN === 'points' ? PAL.accent : PAL.fur;
+    let s = `<path d="${earFillPath(side)}" fill="${outer}"/>`;
+    s += `<path d="${earInnerPath(side)}" fill="${PAL.earIn}"/>`;
+    s += `<path d="${earEdgePath(side)}" fill="none" stroke="${PAL.outline}" stroke-width="0.8" stroke-linecap="round"/>`;
+    return s;
+  }
+
+  /* Colour-point mask: a crescent of dark fur over each brow, sweeping from
+   * the ear base down past the outer eye corner. The cream blaze between them
+   * is what makes it read as a pointed breed rather than a dirty forehead. */
+  function buildMask() {
+    const x = (dx) => n(HEAD.x + dx);
+    const y = (dy) => n(HEAD.y + dy);
+    let s = `<g clip-path="url(#clip-head)">`;
+    // a dark cap over the skull, dipping lower at the temples and stopping
+    // just above the eyes in the middle
+    s += path(
+      `M${x(-22)} ${y(-2)} ` +
+      `C${x(-22)} ${y(-13)} ${x(-14)} ${y(-19.4)} ${x(0)} ${y(-19.4)} ` +
+      `C${x(14)} ${y(-19.4)} ${x(22)} ${y(-13)} ${x(22)} ${y(-2)} ` +
+      `C${x(19)} ${y(2.4)} ${x(13.5)} ${y(3.0)} ${x(11)} ${y(0.6)} ` +
+      `C${x(8.5)} ${y(-1.8)} ${x(5)} ${y(-4.6)} ${x(0)} ${y(-4.8)} ` +
+      `C${x(-5)} ${y(-4.6)} ${x(-8.5)} ${y(-1.8)} ${x(-11)} ${y(0.6)} ` +
+      `C${x(-13.5)} ${y(3.0)} ${x(-19)} ${y(2.4)} ${x(-22)} ${y(-2)} Z`,
+      PAL.accent, false
+    );
+    // cream blaze up the middle: narrow at the nose bridge, widening at the crown
+    s += path(
+      `M${x(-1.5)} ${y(-3.2)} ` +
+      `C${x(-1.8)} ${y(-8)} ${x(-4.6)} ${y(-13)} ${x(-4.0)} ${y(-19.4)} ` +
+      `L${x(4.0)} ${y(-19.4)} ` +
+      `C${x(4.6)} ${y(-13)} ${x(1.8)} ${y(-8)} ${x(1.5)} ${y(-3.2)} Z`,
+      PAL.fur, false
+    );
+    // soften where the blaze dies out at the crown
+    s += ellipse(HEAD.x, HEAD.y - 17.6, 5.4, 2.2, PAL.fur, false, 'opacity="0.55"');
+    s += `</g>`;
+    return s;
+  }
+
+  // Forehead: five stripes — one in the middle, two on each side. The outer
+  // pair sits lower, shorter and leans harder, exactly like the reference.
+  // Drawn after the ears (their fill skirt extends into the skull) but still
+  // clipped to the head.
+  function buildForehead() {
+    if (PATTERN === 'points') return buildMask();
+    const fy = HEAD.y - 15.4;
+    const stripes = [
+      [0, 9.6, 0.0, 0],
+      [-6.7, 8.2, -5.4, 0.6],
+      [6.7, 8.2, 5.4, 0.6],
+      [-10.8, 5.2, -8.4, 2.4],
+      [10.8, 5.2, 8.4, 2.4],
+    ];
+    let s = `<g clip-path="url(#clip-head)">`;
+    for (const [xt, len, xb, yoff] of stripes) {
+      const y0 = fy + yoff;
+      s += stroke(
+        `M${n(HEAD.x + xt)} ${n(y0)} Q${n(HEAD.x + (xt + xb) / 2)} ${n(y0 + len * 0.55)} ${n(HEAD.x + xb)} ${n(y0 + len)}`,
+        PAL.stripe, 2.25
+      );
+    }
+    s += `</g>`;
+    return s;
+  }
+
+  function buildHead(d) {
+    let s = path(d, PAL.fur, true);
+    s += `<g clip-path="url(#clip-head)">`;
+    s += ellipse(HEAD.x - 4, HEAD.y - 9.5, 10, 3.0, PAL.white, false, 'opacity="0.12"');
+    s += ellipse(HEAD.x + 9, HEAD.y + 1, 8, 10, PAL.furDk, false, 'opacity="0.16"');
+
+    // forehead stripes live in their own group further down (see buildForehead)
+    // cheek stripes: two a side, low and nearly horizontal (tabby only)
+    if (PATTERN !== 'points') {
+      for (let i = 0; i < 2; i++) {
+        const y = HEAD.y + 3.2 + i * 4.4;
+        const len = 5.4 - i * 0.4;
+        s += stroke(`M${n(HEAD.x - 19.6)} ${n(y)} L${n(HEAD.x - 19.6 + len)} ${n(y + 1.4)}`, PAL.stripe, 1.7);
+        s += stroke(`M${n(HEAD.x + 19.6)} ${n(y)} L${n(HEAD.x + 19.6 - len)} ${n(y + 1.4)}`, PAL.stripe, 1.7);
+      }
+    }
+
+    // muzzle: wide, shallow, its top edge tucked under the eyes
+    s += ellipse(HEAD.x, HEAD.y + 5.4, 9.2, 4.4, PAL.cream);
+    s += `</g>`;
+
+    // nose sits high on the muzzle, right under the eye line
+    const nx = HEAD.x;
+    const ny = HEAD.y + 3.6;
+    s += path(`M${n(nx - 1.5)} ${n(ny - 0.7)} Q${n(nx)} ${n(ny - 1.35)} ${n(nx + 1.5)} ${n(ny - 0.7)} Q${n(nx + 0.6)} ${n(ny + 1.2)} ${n(nx)} ${n(ny + 1.3)} Q${n(nx - 0.6)} ${n(ny + 1.2)} ${n(nx - 1.5)} ${n(ny - 0.7)} Z`, PAL.nose, false);
+
+    // mouth: closed "w" plus an open-mouth group the rig scales for yawns.
+    // The opening is a wedge — wide at the lip line, narrowing to the chin —
+    // which reads as a yawn; a plain ellipse reads as a surprised "O".
+    s += `<g id="mouthShut">`;
+    s += stroke(`M${n(nx)} ${n(ny + 1.3)} L${n(nx)} ${n(ny + 2.1)}`, PAL.stripeDk, 0.65, 'opacity="0.8"');
+    s += stroke(`M${n(nx)} ${n(ny + 2.1)} Q${n(nx - 1.4)} ${n(ny + 4.0)} ${n(nx - 3.0)} ${n(ny + 2.6)}`, PAL.stripeDk, 0.65, 'opacity="0.8"');
+    s += stroke(`M${n(nx)} ${n(ny + 2.1)} Q${n(nx + 1.4)} ${n(ny + 4.0)} ${n(nx + 3.0)} ${n(ny + 2.6)}`, PAL.stripeDk, 0.65, 'opacity="0.8"');
+    s += `</g>`;
+    s += `<g id="mouthOpenG" opacity="0">`;
+    s += path(
+      `M${n(nx - 2.8)} ${n(ny + 1.9)} Q${n(nx)} ${n(ny + 1.3)} ${n(nx + 2.8)} ${n(ny + 1.9)} ` +
+      `C${n(nx + 2.4)} ${n(ny + 4.8)} ${n(nx + 1.0)} ${n(ny + 5.7)} ${n(nx)} ${n(ny + 5.7)} ` +
+      `C${n(nx - 1.0)} ${n(ny + 5.7)} ${n(nx - 2.4)} ${n(ny + 4.8)} ${n(nx - 2.8)} ${n(ny + 1.9)} Z`,
+      PAL.mouth, false);
+    s += ellipse(nx, ny + 4.5, 1.55, 0.95, PAL.tongue, false);
+    s += `</g>`;
+
+    // whisker dots + whiskers
+    for (const side of [-1, 1]) {
+      for (let i = 0; i < 3; i++) {
+        const dx = 3.2 + i * 1.5;
+        const dy = 1.0 + i * 1.9;
+        s += `<circle cx="${n(nx + side * dx)}" cy="${n(ny + dy)}" r="0.24" fill="${PAL.stripeDk}" opacity="0.5"/>`;
+        const wy = HEAD.y + 9.4 + i * 2.0;
+        const wl = 5.0 - i * 0.5;
+        s += stroke(
+          `M${n(HEAD.x + side * 8.6)} ${n(wy)} Q${n(HEAD.x + side * (8.6 + wl * 0.5))} ${n(wy - 0.5)} ${n(HEAD.x + side * (8.6 + wl))} ${n(wy - 1.4 + i * 0.4)}`,
+          PAL.stripeDk, 0.45, 'opacity="0.35"'
+        );
+      }
+    }
+    return s;
+  }
+
+  function buildFace() {
+    let s = '';
+    for (const side of [-1, 1]) {
+      const id = side < 0 ? 'L' : 'R';
+      const ex = HEAD.x + side * EYE_POS.dx;
+      const ey = EYE_POS.y;
+      s += `<g id="eye${id}" class="eye">`;
+      if (BEAN) {
+        s += `<g id="pupil${id}">`;
+        s += ellipse(ex, ey, 2.1, 2.4, EYE.pupil);
+        s += `<circle cx="${n(ex - 0.7)}" cy="${n(ey - 0.8)}" r="0.55" fill="${PAL.white}"/>`;
+        s += `</g>`;
+      } else {
+        // Straight off the reference: gold ring, big black pupil, two
+        // highlights — and NO dark rim, the eye sits bare on the fur.
+        s += ellipse(ex, ey, 3.7, 3.85, EYE.irisShade);       // warm outer edge
+        s += ellipse(ex, ey + 0.25, 3.45, 3.55, EYE.iris);
+        s += `<g id="pupil${id}">`;
+        s += ellipse(ex, ey + 0.1, 2.3, 1.95, EYE.pupil);
+        s += ellipse(ex - 1.0, ey - 1.05, 1.25, 0.95, PAL.white);
+        s += ellipse(ex + 1.15, ey + 1.0, 0.58, 0.42, PAL.white, false, 'opacity="0.92"');
+        s += `</g>`;
+      }
+      s += `</g>`;
+      s += `<g id="eye${id}Shut" opacity="0">`;
+      s += stroke(`M${n(ex - 2.5)} ${n(ey + 0.5)} Q${n(ex)} ${n(ey - 2.3)} ${n(ex + 2.5)} ${n(ey + 0.5)}`, EYE.pupil, 1.2);
+      s += `</g>`;
+      s += `<g id="blush${id}" opacity="0">`;
+      s += ellipse(HEAD.x + side * 13.4, HEAD.y + 9.2, 3.0, 1.7, PAL.blush, false, 'opacity="0.7"');
+      s += `</g>`;
+    }
+    if (FLUFF) s += buildRuff();
+    return s;
+  }
+
+  const TAIL_SEGMENTS = 14;
+
+  function buildTail() {
+    let s = `<path id="tailUnder" fill="none" stroke="${PAL.outline}" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round"/>`;
+    for (let i = 0; i < TAIL_SEGMENTS; i++) {
+      const t = i / (TAIL_SEGMENTS - 1);
+      // a pointed breed's tail is a long-haired plume: fat at the base and
+      // tapering hard, or it reads as a wooden stick
+      const r = PATTERN === 'points' ? 3.75 - t * 1.7 : 2.95 - t * 0.65;
+      const band = Math.floor(i / 1.7) % 3;
+      let core;
+      if (PATTERN === 'points') {
+        core = PAL.accent;
+      } else {
+        core = i >= TAIL_SEGMENTS - 2 ? PAL.cream : band === 1 ? PAL.stripe : PAL.fur;
+      }
+      s += `<g id="tailSeg${i}"><circle r="${n(r)}" fill="${core}"/></g>`;
+    }
+    return s;
+  }
+
+  // ---------------------------------------------------------------- assemble
+
+  function build(scene, defs) {
+    const headD = squircle(HEAD.x, HEAD.y, HEAD_RX, HEAD_RY, HEAD_K, HEAD_KB);
+    const bd = bodyPath();
+
+    defs.innerHTML =
+      `<clipPath id="clip-head"><path d="${headD}"/></clipPath>` +
+      `<clipPath id="clip-body"><path d="${bd}"/></clipPath>`;
+
+    scene.innerHTML = `
+      <g id="tailG">${buildTail()}</g>
+      <g id="bodyW">
+        <g id="haunchL">${buildHaunch(-1)}</g>
+        <g id="haunchR">${buildHaunch(1)}</g>
+        <g id="bodyG">${buildBody(bd)}</g>
+      </g>
+      <g id="headW">
+        <g id="headG">${buildHead(headD)}</g>
+        <g id="earL">${buildEar(-1)}</g>
+        <g id="earR">${buildEar(1)}</g>
+        <g id="tufts">${FLUFF ? buildTufts() : ''}</g>
+        <g id="foreheadG">${buildForehead()}</g>
+        <g id="faceG">${buildFace()}</g>
+      </g>
+      <g id="limbs">
+        <g id="armL">${buildArm(-1)}</g>
+        <g id="armR">${buildArm(1)}</g>
+        <g id="pawL">${buildPaw(-1)}</g>
+        <g id="pawR">${buildPaw(1)}</g>
+      </g>
+    `;
+  }
+
+  function blob(cx, cy, rx, ry) {
+    return { cx, cy, rx, ry };
+  }
+  function dilate(sh, pad) {
+    return { cx: sh.cx, cy: sh.cy, rx: sh.rx + pad, ry: sh.ry + pad };
+  }
+  function toSvg(sh, fill, opacity) {
+    return ellipse(sh.cx, sh.cy, sh.rx, sh.ry, fill, false, opacity === undefined ? '' : `opacity="${opacity}"`);
+  }
+
+  window.MikanArtCute = {
+    PIXEL: false,
+    BREED: params.get('breed') || 'tabby',
+    configure: (name) => { configure(name); window.MikanArtCute.BREED = name; },
+    breeds: () => Object.keys(BREEDS),
+    PAL,
+    EYE,
+    EYE_POS,
+    EAR_PIVOT: { dx: 11.2, y: HEAD.y - 9 },
+    MOUTH: { x: HEAD.x, y: HEAD.y + 5.2 },   // scale anchor = the lip line
+    SHOULDER: { L: { x: 35.5, y: 58.5 }, R: { x: 54.5, y: 58.5 } },
+    TAIL_LEN: 10.5,
+    TAIL_CURVE: [-0.28, -0.34],
+    TAIL_ANGLE_OFFSET: 30,
+
+    G,
+    BODY,
+    HEAD,
+    BASE_SCALE,
+    HEAD_SCREEN,
+    TAIL_SEGMENTS,
+    build,
+    blob,
+    dilate,
+    toSvg,
+    squircle,
+  };
+})();

@@ -1,0 +1,17 @@
+{
+  "name": "mikan-desktop-pet",
+  "version": "0.1.0",
+  "description": "Mikan 蜜柑 — a pixel orange tabby that lives on your desktop",
+  "main": "main.js",
+  "scripts": {
+    "start": "powershell -NoProfile -ExecutionPolicy Bypass -File ./run.ps1",
+    "demo": "powershell -NoProfile -ExecutionPolicy Bypass -File ./run.ps1 --demo",
+    "shot": "powershell -NoProfile -ExecutionPolicy Bypass -File ./run.ps1 --shot",
+    "icon": "node tools/make-icon.js"
+  },
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "electron": "^33.0.0"
+  }
+}
