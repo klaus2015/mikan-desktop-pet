@@ -9,29 +9,29 @@ best. Run it with no arguments for a sensible starting grid.
 import os
 import re
 import json
-import glob
 import subprocess
-import numpy as np
-from PIL import Image
-from scipy import ndimage
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import measure  # noqa: E402
 
 ART = os.path.join('src', 'art-cute.js')
 ELECTRON = os.path.join('node_modules', '.bin', 'electron.cmd')
 SHOT = os.path.join('shots', 'shot-idle-cute.png')
-REF = sorted(glob.glob(os.path.join('shots', 'image_*.png')))[-1]
 
 BASE = {
-    'headRX': 25.4, 'headRY': 19.2, 'headK': 0.60, 'headKB': 0.66,
+    'headRX': 25.4, 'headRY': 21.0, 'headK': 0.60, 'headKB': 0.66,
     'sh': 10.2, 'hip': 16.6, 'top': 45.0, 'haunch': 13.4, 'haunchR': 6.5,
-    'earScale': 1.44, 'earWide': 2.8, 'tailAngleOff': 50,
-    'furAmp': 1.85, 'furCycles': 12,
+    'earScale': 1.55, 'earWide': 2.8, 'tailAngleOff': 64,
+    'furAmp': 1.3, 'furCycles': 15,
 }
 
 GRID = [
-    ('furAmp', [1.3, 1.85, 2.4]),
-    ('furCycles', [9, 12, 15]),
-    ('headRX', [24.6, 25.4, 26.2]),
-    ('hip', [15.8, 16.6, 17.4]),
+    ('headRX', [23.6, 25.4, 27.2]),
+    ('headRY', [19.2, 21.0, 22.8]),
+    ('hip', [15.4, 16.6, 17.8]),
+    ('earScale', [1.35, 1.55, 1.75]),
+    ('tailAngleOff', [50, 64, 78]),
 ]
 
 
@@ -60,60 +60,8 @@ def render():
                    env=env, check=False, capture_output=True, timeout=120)
 
 
-def silhouette(path, alpha=False):
-    im = Image.open(path).convert('RGBA')
-    a = np.asarray(im)
-    if alpha and (a[:, :, 3] < 250).any():
-        m = a[:, :, 3] > 40
-    else:
-        rgb = a[:, :, :3].astype(int)
-        white = (rgb[:, :, 0] >= 246) & (rgb[:, :, 1] >= 246) & (rgb[:, :, 2] >= 246)
-        lab, _ = ndimage.label(white)
-        border = set(lab[0, :]) | set(lab[-1, :]) | set(lab[:, 0]) | set(lab[:, -1])
-        border.discard(0)
-        m = ~np.isin(lab, list(border))
-    lab, n = ndimage.label(m)
-    sz = ndimage.sum(m, lab, range(1, n + 1))
-    return lab == (sz.argmax() + 1)
-
-
-def normalise(mask, img, size=420):
-    ys, xs = np.nonzero(mask)
-    y0, y1 = ys.min(), ys.max() + 1
-    x0, x1 = xs.min(), xs.max() + 1
-    w, h = x1 - x0, y1 - y0
-    s = size / max(w, h)
-    tw, th = max(1, round(w * s)), max(1, round(h * s))
-    # crop BOTH to the silhouette's bbox first: resizing the whole frame would
-    # scale the cat differently in each image and make the numbers meaningless
-    sub = mask[y0:y1, x0:x1]
-    m = Image.fromarray((sub * 255).astype(np.uint8)).resize((tw, th), Image.LANCZOS)
-    canvas = Image.new('L', (size, size), 0)
-    canvas.paste(m, ((size - tw) // 2, (size - th) // 2))
-    pic = Image.fromarray(img[y0:y1, x0:x1]).resize((tw, th), Image.LANCZOS)
-    c = Image.new('RGB', (size, size), (255, 255, 255))
-    c.paste(pic, ((size - tw) // 2, (size - th) // 2))
-    return np.asarray(canvas) > 127, np.asarray(c).astype(float)
-
-
-def on_white(path):
-    """Composite an RGBA render onto white — convert('RGB') would turn the
-    transparent background black and poison the comparison."""
-    im = Image.open(path).convert('RGBA')
-    base = Image.new('RGBA', im.size, (255, 255, 255, 255))
-    return np.asarray(Image.alpha_composite(base, im).convert('RGB'))
-
-
-_REF = None
-
-
 def score():
-    global _REF
-    if _REF is None:
-        _REF = normalise(silhouette(REF), on_white(REF))
-    mine = normalise(silhouette(SHOT, True), on_white(SHOT))
-    d = np.sqrt(((_REF[1] - mine[1]) ** 2).sum(axis=2)) / 441.67
-    return float(d.mean())
+    return measure.compare(SHOT)['mean']
 
 
 def main():

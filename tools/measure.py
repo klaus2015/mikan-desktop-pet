@@ -15,12 +15,25 @@ from scipy import ndimage
 
 SIZE = 420
 
+# There is one reference painting per breed. Picking "the last image in shots/"
+# silently compared the ragdoll against the tabby's painting for a whole tuning
+# pass, so the mapping is explicit now.
+REFERENCES = {
+    'tabby': 'shots/image_655378563997088.png',
+    'ragdoll': 'shots/image_468075105331563.png',
+}
 
-def reference_path():
-    refs = sorted(glob.glob('shots/image_*.png'))
-    if not refs:
-        raise SystemExit('no reference image in shots/')
-    return refs[-1]
+
+def reference_path(breed=None):
+    import os
+    breed = breed or os.environ.get('MIKAN_REF_BREED') or 'ragdoll'
+    p = REFERENCES.get(breed)
+    if not p or not os.path.exists(p):
+        found = sorted(glob.glob('shots/image_*.png'))
+        if not found:
+            raise SystemExit('no reference image in shots/')
+        return found[-1]
+    return p
 
 
 def on_white(path):
