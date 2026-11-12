@@ -88,12 +88,53 @@ def load_render(path):
     return normalise(silhouette(path, True), on_white(path))
 
 
-def compare(mine_path):
+def _apply(rgb, mask, scale, dx, dy, size=SIZE):
+    """Scale about the canvas centre, then translate."""
+    def t(im):
+        # PIL affine: output pixel (x,y) samples input at (a*x+b*y+c, d*x+e*y+f)
+        a = 1.0 / scale
+        c = size / 2 - (size / 2 + dx) / scale
+        f = size / 2 - (size / 2 + dy) / scale
+        return im.transform((size, size), Image.AFFINE, (a, 0, c, 0, a, f),
+                            resample=Image.NEAREST if im.mode == 'L' else Image.BILINEAR,
+                            fillcolor=0)
+    return t(rgb), np.asarray(t(mask)) > 127
+
+
+def register(rc, mc, ra, ma, size=SIZE):
+    """Best small scale/translation of `mine` onto the reference.
+
+    The bounding boxes are dominated by the tail, so normalising by them leaves
+    a few pixels of systematic offset that have nothing to do with how close
+    the drawing is. This finds the best alignment and reports THAT distance.
+    """
+    best = None
+    rgb_img = Image.fromarray(mc.astype(np.float32).round().clip(0, 255).astype(np.uint8))
+    mask_img = Image.fromarray((ma * 255).astype(np.uint8))
+    ref = rc
+    ref_mask = ra
+    for scale in (0.90, 0.94, 0.97, 1.0, 1.03, 1.06, 1.10):
+        for dx in (-12, -8, -4, 0, 4, 8, 12):
+            for dy in (-12, -8, -4, 0, 4, 8, 12):
+                g, m = _apply(rgb_img, mask_img, scale, dx, dy, size)
+                g = np.asarray(g).astype(float)
+                d = np.sqrt(((ref - g) ** 2).sum(axis=2)) / 441.67
+                # ignore the backdrop: only compare where at least one is cat
+                relevant = ref_mask | m
+                if not relevant.any():
+                    continue
+                score = float(d[relevant].mean())
+                if best is None or score < best[0]:
+                    best = (score, scale, dx, dy)
+    return best
+
+
+def compare(mine_path, do_register=False):
     ra, rc = load_reference()
     ma, mc = load_render(mine_path)
     d = np.sqrt(((rc - mc) ** 2).sum(axis=2)) / 441.67
     both = ra & ma
-    return {
+    out = {
         'mean': float(d.mean()),
         'over10': float((d > 0.10).mean()),
         'over25': float((d > 0.25).mean()),
@@ -103,6 +144,12 @@ def compare(mine_path):
         'colour_in_overlap': float(d[both].mean()) if both.any() else 1.0,
         'flags': (ra, ma, rc, mc, d),
     }
+    if do_register:
+        score, scale, dx, dy = register(rc, mc, ra, ma)
+        out['registered'] = score
+        out['best_scale'] = scale
+        out['best_shift'] = (dx, dy)
+    return out
 
 
 if __name__ == '__main__':

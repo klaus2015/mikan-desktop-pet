@@ -137,7 +137,7 @@
               sh: 15.0, hip: 22.6, top: 46.0, haunch: 14.4, haunchR: 7.2,
               haunchShadeX: 6.2, haunchShadeY: 5.6, bottomInset: 2.5,
               earScale: 1.4, earWide: 2.0, tailAngleOff: 0,
-              furAmp: 1.0, furCycles: 15, tailLen: 10.5, tailCurve: [-0.28, -0.34], outlineW: 0.45 },
+              furAmp: 1.0, furCycles: 15, tailLen: 10.5, tailCurve: [-0.28, -0.34], outlineW: 0.45, tailR0: 6.4, tailTaper: 1.15 },
   };
 
   const BODY = { x: G.cx, y: G.ground + G.bodyY };
@@ -686,13 +686,13 @@
   function buildTail() {
     // the plume is fatter than the tabby's whip, so its outline has to be too
     // or the stroke sinks inside the segment circles
-    const ulW = PATTERN === 'points' ? 8.8 : 5.8;
+    const ulW = PATTERN === 'points' ? (GEO_CUR.tailR0 || 5.5) * 1.85 : 5.8;
     let s = `<path id="tailUnder" fill="none" stroke="${PAL.outline}" stroke-width="${ulW}" stroke-linecap="round" stroke-linejoin="round"/>`;
     for (let i = 0; i < TAIL_SEGMENTS; i++) {
       const t = i / (TAIL_SEGMENTS - 1);
       // a pointed breed's tail is a long-haired plume: fat at the base and
       // tapering hard, or it reads as a wooden stick
-      const r = PATTERN === 'points' ? 4.6 - t * 1.35 : 2.95 - t * 0.65;
+      const r = PATTERN === 'points' ? (GEO_CUR.tailR0 || 5.5) - t * (GEO_CUR.tailTaper || 1.15) : 2.95 - t * 0.65;
       const band = Math.floor(i / 1.7) % 3;
       let core;
       if (PATTERN === 'points') {
