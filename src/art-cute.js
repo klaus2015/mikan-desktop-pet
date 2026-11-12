@@ -1,4 +1,4 @@
-﻿/* Mikan 閳?reference-matched chibi rig.
+/* Mikan 閳?reference-matched chibi rig.
  *
  * Proportions are taken from measurements of shots/image_*.png, normalized by
  * the cat's total height H (ear tip to ground):
@@ -134,10 +134,10 @@
               sh: 9.4, hip: 15.4, top: 52.5, haunch: 13.0, haunchR: 6.6,
               haunchShadeX: 4.6, haunchShadeY: 4.3 },
     fluff:  { headRX: 24.5, headRY: 21.0, headK: 0.62, headKB: 0.82,
-              sh: 15.0, hip: 22.6, top: 46.0, haunch: 14.4, haunchR: 7.2,
-              haunchShadeX: 6.2, haunchShadeY: 5.6, bottomInset: 2.5,
+              sh: 17.0, hip: 22.0, top: 44.0, haunch: 14.4, haunchR: 7.2,
+              haunchShadeX: 6.2, haunchShadeY: 5.6, bottomInset: 4.5,
               earScale: 1.4, earWide: 2.0, tailAngleOff: 0,
-              furAmp: 5.0, furCycles: 17, tailLen: 10.5, tailCurve: [-0.28, -0.34], outlineW: 1.15, tailR0: 6.4, tailTaper: 1.15 },
+              furAmp: 5.0, furCycles: 17, tailLen: 12.0, tailCurve: [-0.38, -0.48], outlineW: 1.15, tailR0: 8.0, tailTaper: 1.8 },
   };
 
   const BODY = { x: G.cx, y: G.ground + G.bodyY };
@@ -183,13 +183,14 @@
     const hip = GEO_CUR.hip;
     const top = GEO_CUR.top;
     const ground = 79;
+    const bIn = GEO_CUR.bottomInset === undefined ? 7.2 : GEO_CUR.bottomInset;
     const segs = [
       [[x - sh, top + 6], [x - sh, top + 1], [x - sh + 3, top], [x, top]],
       [[x, top], [x + sh - 3, top], [x + sh, top + 1], [x + sh, top + 6]],
-      [[x + sh, top + 6], [x + sh + 2.4, top + 12], [x + hip, top + 15], [x + hip, ground - 6]],
-      [[x + hip, ground - 6], [x + hip, ground - 1.6], [x + hip - 4, ground], [x + hip - 7.2, ground]],
-      [[x - hip + 7.2, ground], [x - hip + 4, ground], [x - hip, ground - 1.6], [x - hip, ground - 6]],
-      [[x - hip, ground - 6], [x - hip, top + 15], [x - sh - 2.4, top + 12], [x - sh, top + 6]],
+      [[x + sh, top + 6], [x + sh + 4, top + 14], [x + hip + 2, top + 20], [x + hip, ground - 8]],
+      [[x + hip, ground - 8], [x + hip, ground - 2], [x + hip - 5, ground], [x + hip - bIn, ground]],
+      [[x - hip + bIn, ground], [x - hip + 5, ground], [x - hip, ground - 2], [x - hip, ground - 8]],
+      [[x - hip, ground - 8], [x - hip - 2, top + 20], [x - sh - 4, top + 14], [x - sh, top + 6]],
     ];
     const out = [];
     for (const [p0, p1, p2, p3] of segs) {
@@ -246,7 +247,7 @@
   /* Push every sample radially outward by a sine ripple: that is what turns a
    * bald squircle into a long-haired silhouette. The ripple is weighted toward
    * the cheeks 閳?the reference is smooth on the crown and fluffy at the sides. */
-  function furOutline(samples, cx, cy, rx, ry, amp, cycles) {
+  function furOutline(samples, cx, cy, rx, ry, amp, cycles, smoothBottom) {
     const N = samples.length;
     const pts = [];
     for (let i = 0; i < N; i++) {
@@ -255,10 +256,14 @@
       const dy = y - cy;
       const len = Math.hypot(dx, dy) || 1;
       const below = clamp((y - cy) / ry, -1, 1) * 0.5 + 0.5;   // 0 top -> 1 bottom
-      const weight = 0.30 + 0.70 * below;
+      let weight = 0.30 + 0.70 * below;
+      // The head's bottom edge meets the body; a wavy "collar" there reads as
+      // a hard separation. Taper the ripple off in the lowest quarter so the
+      // fur flows into the chest instead of drawing a neckline.
+      if (smoothBottom && below > 0.72) {
+        weight *= 1 - (below - 0.72) / 0.28 * 0.85;
+      }
       const phase = (i / N) * Math.PI * 2 * cycles;
-      // two harmonics: a single sine reads as a gear, the second one breaks
-      // the regularity into something that looks hand-drawn
       const ripple = 0.55 + 0.32 * Math.sin(phase) + 0.16 * Math.sin(phase * 2.7 + 1.1);
       const push = amp * weight * ripple;
       pts.push([x + (dx / len) * push, y + (dy / len) * push]);
@@ -298,7 +303,6 @@
   // Torso: a narrow pear. The width at the bottom comes from the two haunch
   // lobes, NOT from the torso itself (that is what the reference does).
   function bodyPath() {
-    const x = GEO_CUR && GEO_CUR.sh !== undefined ? G.cx : G.cx;
     const bx = G.cx;
     const sh = GEO_CUR.sh;
     const hip = GEO_CUR.hip;
@@ -309,11 +313,11 @@
       `M${n(bx - sh)} ${n(top + 6)} ` +
       `C${n(bx - sh)} ${n(top + 1)} ${n(bx - sh + 3)} ${n(top)} ${n(bx)} ${n(top)} ` +
       `C${n(bx + sh - 3)} ${n(top)} ${n(bx + sh)} ${n(top + 1)} ${n(bx + sh)} ${n(top + 6)} ` +
-      `C${n(bx + sh + 2.4)} ${n(top + 12)} ${n(bx + hip)} ${n(top + 15)} ${n(bx + hip)} ${n(ground - 6)} ` +
-      `C${n(bx + hip)} ${n(ground - 1.6)} ${n(bx + hip - 4)} ${n(ground)} ${n(bx + hip - bIn)} ${n(ground)} ` +
+      `C${n(bx + sh + 4)} ${n(top + 14)} ${n(bx + hip + 2)} ${n(top + 20)} ${n(bx + hip)} ${n(ground - 8)} ` +
+      `C${n(bx + hip)} ${n(ground - 2)} ${n(bx + hip - 5)} ${n(ground)} ${n(bx + hip - bIn)} ${n(ground)} ` +
       `L${n(bx - hip + bIn)} ${n(ground)} ` +
-      `C${n(bx - hip + 4)} ${n(ground)} ${n(bx - hip)} ${n(ground - 1.6)} ${n(bx - hip)} ${n(ground - 6)} ` +
-      `C${n(bx - hip)} ${n(top + 15)} ${n(bx - sh - 2.4)} ${n(top + 12)} ${n(bx - sh)} ${n(top + 6)} Z`
+      `C${n(bx - hip + 5)} ${n(ground)} ${n(bx - hip)} ${n(ground - 2)} ${n(bx - hip)} ${n(ground - 8)} ` +
+      `C${n(bx - hip - 2)} ${n(top + 20)} ${n(bx - sh - 4)} ${n(top + 14)} ${n(bx - sh)} ${n(top + 6)} Z`
     );
   }
 
@@ -321,9 +325,12 @@
     let s = path(d, PAL.fur, true);
     s += `<g clip-path="url(#clip-body)">`;
     s += ellipse(BODY.x + 8, BODY.y + 1, 8, 12, PAL.furDk, false, 'opacity="0.16"');
-    // cream belly
-    s += ellipse(BODY.x, BODY.y + 3.0, 7.0, 9.6, PAL.cream);
-    // flank stripes 閳?colour-pointed breeds have none
+    // cream belly — wider and taller for the fluffy breed so it reads as a
+    // big soft chest rather than a small patch
+    const bellyRX = FLUFF ? 9.5 : 7.0;
+    const bellyRY = FLUFF ? 11.5 : 9.6;
+    s += ellipse(BODY.x, BODY.y + (FLUFF ? 4.5 : 3.0), bellyRX, bellyRY, PAL.cream);
+    // flank stripes — colour-pointed breeds have none
     if (PATTERN !== 'points') {
       for (let i = 0; i < 3; i++) {
         const y = 55 + i * 5.2;
@@ -335,6 +342,23 @@
     // soft shadow where each haunch tucks under the torso (no hard line)
     s += ellipse(BODY.x - 11.6, 70.4, 5.0, 6.2, PAL.furDk, false, 'opacity="0.22"');
     s += ellipse(BODY.x + 11.6, 70.4, 5.0, 6.2, PAL.furDk, false, 'opacity="0.22"');
+    // long-haired breeds get visible fur strands on the chest and flanks
+    if (FLUFF) {
+      const strands = [
+        [-5, 52, -6.5, 60, -5.5, 66],
+        [-2, 50, -3, 59, -2, 67],
+        [2, 50, 3, 59, 2, 67],
+        [5, 52, 6.5, 60, 5.5, 66],
+        [-9, 56, -10.5, 63, -9.5, 69],
+        [9, 56, 10.5, 63, 9.5, 69],
+      ];
+      for (const [x0, y0, x1, y1, x2, y2] of strands) {
+        s += stroke(
+          `M${n(BODY.x + x0)} ${n(y0)} Q${n(BODY.x + x1)} ${n(y1)} ${n(BODY.x + x2)} ${n(y2)}`,
+          PAL.creamDk, 0.7, 'opacity="0.5"'
+        );
+      }
+    }
     s += `</g>`;
     return s;
   }
@@ -365,20 +389,30 @@
   /* Long-haired chest: the reference keeps the chest the same cream as the
    * body and only suggests fur with line work. A filled shape just reads as a
    * bib, so this is strands, not a blob. */
+  /* Chest ruff: a filled, scalloped bib that hangs from the chin onto the
+   * chest. It covers the head's bottom outline so head and body read as one
+   * continuous fluffy mass, the way the reference does. */
   function buildRuff() {
     const cx = HEAD.x;
-    const topY = HEAD.y + 14.2;
-    let s = '';
-    const strands = [
-      [-7.4, 1.2, -9.2, 5.4, -6.6, 7.6],
-      [-3.0, 0.2, -4.4, 5.2, -2.6, 8.2],
-      [3.0, 0.2, 4.4, 5.2, 2.6, 8.2],
-      [7.4, 1.2, 9.2, 5.4, 6.6, 7.6],
-    ];
-    for (const [x0, dy0, x1, dy1, x2, dy2] of strands) {
+    const topY = HEAD.y + 11.5;
+    const w = 13.5;
+    // scalloped bottom edge: alternating bumps read as fur tufts
+    let d = `M${n(cx - w)} ${n(topY)} `;
+    const bumps = 5;
+    for (let i = 0; i < bumps; i++) {
+      const x0 = cx - w + (2 * w / bumps) * i;
+      const x1 = x0 + (2 * w / bumps);
+      const depth = (i % 2 === 0) ? 7.5 : 5.5;
+      d += `Q${n((x0 + x1) / 2)} ${n(topY + depth)} ${n(x1)} ${n(topY + 1.5)} `;
+    }
+    // close back up along the top (hidden under the chin)
+    d += `L${n(cx + w)} ${n(topY - 4)} L${n(cx - w)} ${n(topY - 4)} Z`;
+    let s = path(d, PAL.fur, false);
+    // a few inner strand lines for texture
+    for (const dx of [-6, -2, 2, 6]) {
       s += stroke(
-        `M${n(cx + x0)} ${n(topY + dy0)} Q${n(cx + x1)} ${n(topY + dy1)} ${n(cx + x2)} ${n(topY + dy2)}`,
-        PAL.creamDk, 0.8, 'opacity="0.75"'
+        `M${n(cx + dx)} ${n(topY + 1)} Q${n(cx + dx * 1.2)} ${n(topY + 4)} ${n(cx + dx * 0.9)} ${n(topY + 6.5)}`,
+        PAL.creamDk, 0.7, 'opacity="0.5"'
       );
     }
     return s;
@@ -535,35 +569,57 @@
     return s;
   }
 
-  /* Colour-point mask: a crescent of dark fur over each brow, sweeping from
-   * the ear base down past the outer eye corner. The cream blaze between them
-   * is what makes it read as a pointed breed rather than a dirty forehead. */
+  /* Colour-point mask: soft, feathered tan that melts into the cream fur.
+   * The reference has NO hard edge — the colour fades gradually, especially
+   * around the eyes and cheeks. Built from overlapping translucent layers. */
   function buildMask() {
     const x = (dx) => n(HEAD.x + dx);
     const y = (dy) => n(HEAD.y + dy);
     let s = `<g clip-path="url(#clip-head)">`;
-    // a dark cap over the skull, dipping lower at the temples and stopping
-    // just above the eyes in the middle
+
+    // Layer 1: the core mask — covers the crown and temples, stops above eyes
     s += path(
-      `M${x(-22)} ${y(-2)} ` +
-      `C${x(-22)} ${y(-13)} ${x(-14)} ${y(-19.4)} ${x(0)} ${y(-19.4)} ` +
-      `C${x(14)} ${y(-19.4)} ${x(22)} ${y(-13)} ${x(22)} ${y(-2)} ` +
-      `C${x(19)} ${y(2.4)} ${x(13.5)} ${y(3.0)} ${x(11)} ${y(0.6)} ` +
-      `C${x(8.5)} ${y(-1.8)} ${x(5)} ${y(-4.6)} ${x(0)} ${y(-4.8)} ` +
-      `C${x(-5)} ${y(-4.6)} ${x(-8.5)} ${y(-1.8)} ${x(-11)} ${y(0.6)} ` +
-      `C${x(-13.5)} ${y(3.0)} ${x(-19)} ${y(2.4)} ${x(-22)} ${y(-2)} Z`,
-      PAL.accent, false
+      `M${x(-20)} ${y(-4)} ` +
+      `C${x(-21)} ${y(-12)} ${x(-14)} ${y(-18.5)} ${x(0)} ${y(-18.5)} ` +
+      `C${x(14)} ${y(-18.5)} ${x(21)} ${y(-12)} ${x(20)} ${y(-4)} ` +
+      `C${x(18)} ${y(0)} ${x(13)} ${y(1.5)} ${x(10)} ${y(-0.5)} ` +
+      `C${x(7)} ${y(-2.5)} ${x(4)} ${y(-4.2)} ${x(0)} ${y(-4.4)} ` +
+      `C${x(-4)} ${y(-4.2)} ${x(-7)} ${y(-2.5)} ${x(-10)} ${y(-0.5)} ` +
+      `C${x(-13)} ${y(1.5)} ${x(-18)} ${y(0)} ${x(-20)} ${y(-4)} Z`,
+      PAL.accent, false, 'opacity="0.70"'
     );
-    // cream blaze up the middle: narrow at the nose bridge, widening at the crown
+
+    // Layer 2: feathered fringe — soft blobs along the lower mask edge
+    for (const side of [-1, 1]) {
+      s += ellipse(HEAD.x + side * 14, HEAD.y - 1, 6.0, 3.6, PAL.accent, false, 'opacity="0.38"');
+      s += ellipse(HEAD.x + side * 11, HEAD.y + 1.5, 5.0, 3.2, PAL.accent, false, 'opacity="0.25"');
+      s += ellipse(HEAD.x + side * 8, HEAD.y + 3, 4.0, 2.6, PAL.accent, false, 'opacity="0.15"');
+      s += ellipse(HEAD.x + side * 5, HEAD.y + 4.5, 3.0, 2.0, PAL.accent, false, 'opacity="0.08"');
+    }
+
+    // Layer 3: subtle fur strands within the mask (the reference has these)
+    for (const side of [-1, 1]) {
+      for (let i = 0; i < 3; i++) {
+        const sx = HEAD.x + side * (6 + i * 4);
+        const sy = HEAD.y - 12 + i * 3;
+        s += stroke(
+          `M${n(sx)} ${n(sy)} Q${n(sx + side * 1.5)} ${n(sy + 3)} ${n(sx + side * 0.5)} ${n(sy + 5.5)}`,
+          PAL.accentDk, 0.6, 'opacity="0.3"'
+        );
+      }
+    }
+
+    // Cream blaze: narrow at the nose bridge, widening toward the crown
     s += path(
-      `M${x(-1.5)} ${y(-3.2)} ` +
-      `C${x(-1.8)} ${y(-8)} ${x(-4.6)} ${y(-13)} ${x(-4.0)} ${y(-19.4)} ` +
-      `L${x(4.0)} ${y(-19.4)} ` +
-      `C${x(4.6)} ${y(-13)} ${x(1.8)} ${y(-8)} ${x(1.5)} ${y(-3.2)} Z`,
+      `M${x(-1.2)} ${y(-3.5)} ` +
+      `C${x(-1.5)} ${y(-8)} ${x(-3.8)} ${y(-13)} ${x(-3.2)} ${y(-18.5)} ` +
+      `L${x(3.2)} ${y(-18.5)} ` +
+      `C${x(3.8)} ${y(-13)} ${x(1.5)} ${y(-8)} ${x(1.2)} ${y(-3.5)} Z`,
       PAL.fur, false
     );
-    // soften where the blaze dies out at the crown
-    s += ellipse(HEAD.x, HEAD.y - 17.6, 5.4, 2.2, PAL.fur, false, 'opacity="0.55"');
+    // soften the blaze top
+    s += ellipse(HEAD.x, HEAD.y - 17, 4.5, 2.0, PAL.fur, false, 'opacity="0.6"');
+
     s += `</g>`;
     return s;
   }
@@ -667,14 +723,21 @@
         s += `<circle cx="${n(ex - 0.7)}" cy="${n(ey - 0.8)}" r="0.55" fill="${PAL.white}"/>`;
         s += `</g>`;
       } else {
-        // Straight off the reference: gold ring, big black pupil, two
-        // highlights 閳?and NO dark rim, the eye sits bare on the fur.
-        s += ellipse(ex, ey, 3.7, 3.85, EYE.irisShade);       // warm outer edge
-        s += ellipse(ex, ey + 0.25, 3.45, 3.55, EYE.iris);
+        // The ragdoll reference has large, very dark eyes with a thin gold rim.
+        // The tabby keeps its original amber look.
+        const big = FLUFF;
+        const outerR = big ? 4.2 : 3.7;
+        const outerRY = big ? 4.3 : 3.85;
+        const irisR = big ? 3.9 : 3.45;
+        const irisRY = big ? 4.0 : 3.55;
+        const pupR = big ? 3.0 : 2.3;
+        const pupRY = big ? 2.7 : 1.95;
+        s += ellipse(ex, ey, outerR, outerRY, EYE.irisShade);
+        s += ellipse(ex, ey + 0.2, irisR, irisRY, big ? '#C8923A' : EYE.iris);
         s += `<g id="pupil${id}">`;
-        s += ellipse(ex, ey + 0.1, 2.3, 1.95, EYE.pupil);
-        s += ellipse(ex - 1.0, ey - 1.05, 1.25, 0.95, PAL.white);
-        s += ellipse(ex + 1.15, ey + 1.0, 0.58, 0.42, PAL.white, false, 'opacity="0.92"');
+        s += ellipse(ex, ey + 0.1, pupR, pupRY, big ? '#1A1008' : EYE.pupil);
+        s += ellipse(ex - 1.1, ey - 1.2, big ? 1.4 : 1.25, big ? 1.1 : 0.95, PAL.white);
+        s += ellipse(ex + 1.2, ey + 1.1, big ? 0.65 : 0.58, big ? 0.5 : 0.42, PAL.white, false, 'opacity="0.92"');
         s += `</g>`;
       }
       s += `</g>`;
@@ -721,7 +784,8 @@
     const headD = FLUFF
       ? furOutline(
           squircleSamples(HEAD.x, HEAD.y, HEAD_RX, HEAD_RY, HEAD_K, HEAD_KB, 16),
-          HEAD.x, HEAD.y, HEAD_RX, HEAD_RY, GEO_CUR.furAmp || 1.85, GEO_CUR.furCycles || 12
+          HEAD.x, HEAD.y, HEAD_RX, HEAD_RY, GEO_CUR.furAmp || 1.85, GEO_CUR.furCycles || 12,
+          true   // smooth the neck so it flows into the body
         )
       : squircle(HEAD.x, HEAD.y, HEAD_RX, HEAD_RY, HEAD_K, HEAD_KB);
     const bd = FLUFF
