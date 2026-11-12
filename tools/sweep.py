@@ -20,18 +20,20 @@ ELECTRON = os.path.join('node_modules', '.bin', 'electron.cmd')
 SHOT = os.path.join('shots', 'shot-idle-cute.png')
 
 BASE = {
-    'headRX': 25.4, 'headRY': 21.0, 'headK': 0.60, 'headKB': 0.66,
-    'sh': 10.2, 'hip': 16.6, 'top': 45.0, 'haunch': 13.4, 'haunchR': 6.5,
-    'earScale': 1.55, 'earWide': 2.8, 'tailAngleOff': 64,
+    'headRX': 24.5, 'headRY': 21.0, 'headK': 0.62, 'headKB': 0.82,
+    'sh': 15.0, 'hip': 22.6, 'top': 44.0, 'haunch': 15.6, 'haunchR': 7.2,
+    'bottomInset': 2.5,
+    'earScale': 1.55, 'earWide': 2.8, 'tailAngleOff': 0,
     'furAmp': 1.3, 'furCycles': 15,
 }
 
 GRID = [
-    ('headRX', [23.6, 25.4, 27.2]),
-    ('headRY', [19.2, 21.0, 22.8]),
-    ('hip', [15.4, 16.6, 17.8]),
-    ('earScale', [1.35, 1.55, 1.75]),
-    ('tailAngleOff', [50, 64, 78]),
+    ('earScale', [1.4, 1.55, 1.7]),
+    ('earWide', [2.0, 2.8, 3.6]),
+    ('haunch', [14.4, 15.6, 16.8]),
+    ('top', [42.0, 44.0, 46.0]),
+    ('headKB', [0.74, 0.82, 0.90]),
+    ('furAmp', [1.0, 1.3, 1.7]),
 ]
 
 
@@ -40,11 +42,13 @@ def write_geo(p):
     body = (
         '    fluff:  { headRX: %s, headRY: %s, headK: %s, headKB: %s,\n'
         '              sh: %s, hip: %s, top: %s, haunch: %s, haunchR: %s,\n'
+        '              haunchShadeX: 6.2, haunchShadeY: 5.6, bottomInset: %s,\n'
         '              earScale: %s, earWide: %s, tailAngleOff: %s,\n'
         '              furAmp: %s, furCycles: %s },'
     ) % (p['headRX'], p['headRY'], p['headK'], p['headKB'], p['sh'], p['hip'],
-         p['top'], p['haunch'], p['haunchR'], p['earScale'], p['earWide'],
-         p['tailAngleOff'], p.get('furAmp', 1.85), p.get('furCycles', 12))
+         p['top'], p['haunch'], p['haunchR'], p.get('bottomInset', 2.5),
+         p['earScale'], p['earWide'], p['tailAngleOff'],
+         p.get('furAmp', 1.3), p.get('furCycles', 15))
     new = re.sub(r'    fluff:  \{.*?\},', body, src, count=1, flags=re.S)
     if new == src and body not in src:
         raise SystemExit('could not patch GEO')

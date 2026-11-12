@@ -1,4 +1,4 @@
-/* Mikan — reference-matched chibi rig.
+﻿/* Mikan 鈥?reference-matched chibi rig.
  *
  * Proportions are taken from measurements of shots/image_*.png, normalized by
  * the cat's total height H (ear tip to ground):
@@ -45,7 +45,7 @@
     accentDk:'#C4702C',
   };
 
-  /* Breeds share one skeleton — they differ only in palette, silhouette and
+  /* Breeds share one skeleton 鈥?they differ only in palette, silhouette and
    * in how the coat is patterned. `pattern: 'stripes'` draws tabby bars;
    * `'points'` draws a colour mask on the head plus dark ears and tail. */
   const BREEDS = {
@@ -107,6 +107,8 @@
     HEAD_K = GEO_CUR.headK;
     HEAD_KB = GEO_CUR.headKB;
     TAIL_OFFSET = 30 + (GEO_CUR.tailAngleOff || 0);
+    TAIL_CURVE_CUR = GEO_CUR.tailCurve || [-0.28, -0.34];
+    TAIL_LEN_CUR = GEO_CUR.tailLen || 10.5;
   }
 
   // ---------------------------------------------------------------- geometry
@@ -131,11 +133,11 @@
     smooth: { headRX: 21.0, headRY: 17.5, headK: 0.60, headKB: 0.66,
               sh: 9.4, hip: 15.4, top: 52.5, haunch: 13.0, haunchR: 6.6,
               haunchShadeX: 4.6, haunchShadeY: 4.3 },
-    fluff:  { headRX: 25.4, headRY: 22.8, headK: 0.6, headKB: 0.66,
-              sh: 10.2, hip: 17.8, top: 45.0, haunch: 13.4, haunchR: 6.5,
-              haunchShadeX: 5.0, haunchShadeY: 4.6,
-              earScale: 1.55, earWide: 2.8, tailAngleOff: 64,
-              furAmp: 1.3, furCycles: 15 },
+    fluff:  { headRX: 24.5, headRY: 21.0, headK: 0.62, headKB: 0.82,
+              sh: 15.0, hip: 22.6, top: 46.0, haunch: 14.4, haunchR: 7.2,
+              haunchShadeX: 6.2, haunchShadeY: 5.6, bottomInset: 2.5,
+              earScale: 1.4, earWide: 2.0, tailAngleOff: 0,
+              furAmp: 1.0, furCycles: 15, tailLen: 10.5, tailCurve: [-0.28, -0.34], outlineW: 0.45 },
   };
 
   const BODY = { x: G.cx, y: G.ground + G.bodyY };
@@ -146,6 +148,8 @@
   let HEAD_KB = 0.66;
   const EYE_POS = { dx: 6.8, y: HEAD.y - 1.0, gaze: 0.8 };
   let TAIL_OFFSET = 30;
+  let TAIL_CURVE_CUR = [-0.28, -0.34];
+  let TAIL_LEN_CUR = 10.5;
   const BASE_SCALE = 0.72;
   const HEAD_SCREEN = { x: G.cx, y: G.ground + (HEAD.y - G.ground) * BASE_SCALE };
 
@@ -241,7 +245,7 @@
 
   /* Push every sample radially outward by a sine ripple: that is what turns a
    * bald squircle into a long-haired silhouette. The ripple is weighted toward
-   * the cheeks — the reference is smooth on the crown and fluffy at the sides. */
+   * the cheeks 鈥?the reference is smooth on the crown and fluffy at the sides. */
   function furOutline(samples, cx, cy, rx, ry, amp, cycles) {
     const N = samples.length;
     let d = '';
@@ -250,7 +254,7 @@
       const dx = x - cx;
       const dy = y - cy;
       const len = Math.hypot(dx, dy) || 1;
-      const below = clamp((y - cy) / ry, -1, 1) * 0.5 + 0.5;   // 0 top → 1 bottom
+      const below = clamp((y - cy) / ry, -1, 1) * 0.5 + 0.5;   // 0 top 鈫?1 bottom
       const weight = 0.30 + 0.70 * below;
       const phase = (i / N) * Math.PI * 2 * cycles;
       // two harmonics: a single sine reads as a gear, the second one breaks
@@ -262,14 +266,19 @@
     return d + 'Z';
   }
 
-  const OUT = `stroke="${PAL.outline}" stroke-width="0.8" stroke-linejoin="round" paint-order="stroke"`;
+  // Computed on demand: OUT cannot be a module-level const because configure()
+  // runs before this point in the file, and reading it then throws (TDZ).
+  function outAttr() {
+    const w = GEO_CUR && GEO_CUR.outlineW !== undefined ? GEO_CUR.outlineW : 0.8;
+    return `stroke="${PAL.outline}" stroke-width="${w}" stroke-linejoin="round" paint-order="stroke"`;
+  }
 
   function path(d, fill, outlined, extra) {
-    return `<path d="${d}" fill="${fill}" ${outlined ? OUT : ''} ${extra || ''}/>`;
+    return `<path d="${d}" fill="${fill}" ${outlined ? outAttr() : ''} ${extra || ''}/>`;
   }
 
   function ellipse(cx, cy, rx, ry, fill, outlined, extra) {
-    return `<ellipse cx="${n(cx)}" cy="${n(cy)}" rx="${n(rx)}" ry="${n(ry)}" fill="${fill}" ${outlined ? OUT : ''} ${extra || ''}/>`;
+    return `<ellipse cx="${n(cx)}" cy="${n(cy)}" rx="${n(rx)}" ry="${n(ry)}" fill="${fill}" ${outlined ? outAttr() : ''} ${extra || ''}/>`;
   }
 
   function stroke(d, color, w, extra) {
@@ -287,13 +296,14 @@
     const hip = GEO_CUR.hip;
     const top = GEO_CUR.top;
     const ground = 79;
+    const bIn = GEO_CUR.bottomInset === undefined ? 7.2 : GEO_CUR.bottomInset;
     return (
       `M${n(bx - sh)} ${n(top + 6)} ` +
       `C${n(bx - sh)} ${n(top + 1)} ${n(bx - sh + 3)} ${n(top)} ${n(bx)} ${n(top)} ` +
       `C${n(bx + sh - 3)} ${n(top)} ${n(bx + sh)} ${n(top + 1)} ${n(bx + sh)} ${n(top + 6)} ` +
       `C${n(bx + sh + 2.4)} ${n(top + 12)} ${n(bx + hip)} ${n(top + 15)} ${n(bx + hip)} ${n(ground - 6)} ` +
-      `C${n(bx + hip)} ${n(ground - 1.6)} ${n(bx + hip - 4)} ${n(ground)} ${n(bx + hip - 7.2)} ${n(ground)} ` +
-      `L${n(bx - hip + 7.2)} ${n(ground)} ` +
+      `C${n(bx + hip)} ${n(ground - 1.6)} ${n(bx + hip - 4)} ${n(ground)} ${n(bx + hip - bIn)} ${n(ground)} ` +
+      `L${n(bx - hip + bIn)} ${n(ground)} ` +
       `C${n(bx - hip + 4)} ${n(ground)} ${n(bx - hip)} ${n(ground - 1.6)} ${n(bx - hip)} ${n(ground - 6)} ` +
       `C${n(bx - hip)} ${n(top + 15)} ${n(bx - sh - 2.4)} ${n(top + 12)} ${n(bx - sh)} ${n(top + 6)} Z`
     );
@@ -305,7 +315,7 @@
     s += ellipse(BODY.x + 8, BODY.y + 1, 8, 12, PAL.furDk, false, 'opacity="0.16"');
     // cream belly
     s += ellipse(BODY.x, BODY.y + 3.0, 7.0, 9.6, PAL.cream);
-    // flank stripes — colour-pointed breeds have none
+    // flank stripes 鈥?colour-pointed breeds have none
     if (PATTERN !== 'points') {
       for (let i = 0; i < 3; i++) {
         const y = 55 + i * 5.2;
@@ -404,7 +414,7 @@
   // --- head surface sampling -------------------------------------------------
   // The head's top corners are a cubic; solve it for the point at a given y so
   // the ear anchors land exactly on the silhouette (that is what removes the
-  // seam — the ear's stroke starts on the outline, not inside the fur).
+  // seam 鈥?the ear's stroke starts on the outline, not inside the fur).
   function headCornerPoint(side, t) {
     const k = 0.60;
     const P0 = { x: HEAD.x, y: HEAD.y - HEAD_RY };
@@ -445,7 +455,7 @@
   }
 
   // Both edges are arcs (quadratics) and the apex is rounded off with a short
-  // fillet — the reference's ears are soft-tipped, not spikes.
+  // fillet 鈥?the reference's ears are soft-tipped, not spikes.
   function earEdges(side, shrink) {
     const g = earGeom(side);
     const s = shrink || 1;
@@ -550,7 +560,7 @@
     return s;
   }
 
-  // Forehead: five stripes — one in the middle, two on each side. The outer
+  // Forehead: five stripes 鈥?one in the middle, two on each side. The outer
   // pair sits lower, shorter and leans harder, exactly like the reference.
   // Drawn after the ears (their fill skirt extends into the skull) but still
   // clipped to the head.
@@ -603,7 +613,7 @@
     s += path(`M${n(nx - 1.5)} ${n(ny - 0.7)} Q${n(nx)} ${n(ny - 1.35)} ${n(nx + 1.5)} ${n(ny - 0.7)} Q${n(nx + 0.6)} ${n(ny + 1.2)} ${n(nx)} ${n(ny + 1.3)} Q${n(nx - 0.6)} ${n(ny + 1.2)} ${n(nx - 1.5)} ${n(ny - 0.7)} Z`, PAL.nose, false);
 
     // mouth: closed "w" plus an open-mouth group the rig scales for yawns.
-    // The opening is a wedge — wide at the lip line, narrowing to the chin —
+    // The opening is a wedge 鈥?wide at the lip line, narrowing to the chin 鈥?
     // which reads as a yawn; a plain ellipse reads as a surprised "O".
     s += `<g id="mouthShut">`;
     s += stroke(`M${n(nx)} ${n(ny + 1.3)} L${n(nx)} ${n(ny + 2.1)}`, PAL.stripeDk, 0.65, 'opacity="0.8"');
@@ -650,7 +660,7 @@
         s += `</g>`;
       } else {
         // Straight off the reference: gold ring, big black pupil, two
-        // highlights — and NO dark rim, the eye sits bare on the fur.
+        // highlights 鈥?and NO dark rim, the eye sits bare on the fur.
         s += ellipse(ex, ey, 3.7, 3.85, EYE.irisShade);       // warm outer edge
         s += ellipse(ex, ey + 0.25, 3.45, 3.55, EYE.iris);
         s += `<g id="pupil${id}">`;
@@ -760,8 +770,8 @@
     EAR_PIVOT: { dx: 11.2, y: HEAD.y - 9 },
     MOUTH: { x: HEAD.x, y: HEAD.y + 5.2 },   // scale anchor = the lip line
     SHOULDER: { L: { x: 35.5, y: 58.5 }, R: { x: 54.5, y: 58.5 } },
-    TAIL_LEN: 10.5,
-    TAIL_CURVE: [-0.28, -0.34],
+    get TAIL_LEN() { return TAIL_LEN_CUR; },
+    get TAIL_CURVE() { return TAIL_CURVE_CUR; },
     get TAIL_ANGLE_OFFSET() { return TAIL_OFFSET; },
 
     G,
