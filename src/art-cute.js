@@ -201,7 +201,7 @@
               sh: 17.0, hip: 23.0, top: 48.5, haunch: 15.4, haunchR: 7.2,
               haunchShadeX: 6.2, haunchShadeY: 5.6, bottomInset: 7.5, bellyLift: 1.5, muzzleDY: 6.0,
               earScale: 1.35, earWide: 0.2, earOuter: 11.5, tailAngleOff: 0,
-              earBand: 1.2, eyelid: 1.0, furTex: 0, bodyFurAmp: 3.9, bodyFurCycles: 16, bodyFurPhase: 0, tuftDroop: 0.6, bodyTex: 0,
+              earBand: 1.2, eyelid: 1.0, furTex: 0, bodyFurAmp: 3.9, bodyFurCycles: 16, bodyFurPhase: 0, tuftDroop: 0.6, tuftRise: 0.40, tuftFall: 0.18, tuftVar: 0.45, fringe: 0, bodyTex: 0,
               furAmp: 3.4, furCycles: 18, tailLen: 12.0, tailCurve: [-0.38, -0.32], outlineW: 1.15, tailR0: 11.4, tailTaper: 6.4 },
   };
 
@@ -353,13 +353,20 @@
     };
 
     let d = '';
+    const vary = GEO_CUR.tuftVar === undefined ? 0.55 : GEO_CUR.tuftVar;
     for (let k = 0; k < TUFTS; k++) {
       const i0 = (k + ph) * per;          // valley before the tuft
       const i1 = (k + ph + 0.5) * per;    // the point
       const i2 = (k + ph + 1) * per;      // valley after
-      // size varies per tuft so the edge never looks mechanical
-      const jitter = 0.62 + 0.55 * Math.abs(Math.sin(k * 2.399 + 0.7));
-      const lift = amp * weightOf(i1) * jitter;
+      const j1 = Math.abs(Math.sin(k * 2.399 + 0.7));
+      const j2 = Math.abs(Math.sin(k * 5.113 + 1.9));
+      // `tuftVar` blends the original single-sine length pattern (0) toward a
+      // two-sine one (1). The single sine is kept as the default because its
+      // particular sequence of long and short clumps happens to line up with the
+      // reference; replacing it outright measured 0.3% worse.
+      const jitter = (1 - vary) * (0.62 + 0.55 * j1)
+        + vary * (0.95 + 0.9 * ((0.55 * j1 + 0.45 * j2) - 0.5));
+      const lift = amp * weightOf(i1) * Math.max(0.15, jitter);
       // The valleys cut INWARD. Pushing the points out alone swells the whole
       // silhouette (and the bounding box, which shrinks the cat); carving the
       // valleys in gives the same visual relief at the same mean radius, which
@@ -371,8 +378,16 @@
       // Both sides of a clump are CURVED. A straight L up to the point plus a
       // curve back turns the silhouette into a sawblade; the reference's fur is
       // a row of overlapping teardrops with concave valleys.
-      const rise = at(i0 + per * 0.34, lift * 0.55);
-      const sh = at(i1 + per * 0.30, lift * 0.34);
+      //
+      // The two control points set how WIDE the clump is: `tuftRise` is how far
+      // up the period the rising side starts bending (closer to 0.5 = steeper,
+      // narrower strand) and `tuftFall` how soon after the point it comes back
+      // down. The reference's clumps are thin and elongated, so both want to be
+      // near the point rather than near the valleys.
+      const riseF = GEO_CUR.tuftRise === undefined ? 0.34 : GEO_CUR.tuftRise;
+      const fallF = GEO_CUR.tuftFall === undefined ? 0.30 : GEO_CUR.tuftFall;
+      const rise = at(i0 + per * riseF, lift * 0.62);
+      const sh = at(i1 + per * fallF, lift * 0.40);
       if (k === 0) d += `M${n(v0[0])} ${n(v0[1])} `;
       d += `Q${n(rise[0])} ${n(rise[1])} ${n(tip[0])} ${n(tip[1])} `;
       d += `Q${n(sh[0])} ${n(sh[1])} ${n(v2[0])} ${n(v2[1])} `;
@@ -428,6 +443,11 @@
     let s = path(d, PAL.fur, true);
     s += `<g clip-path="url(#clip-body)">`;
     s += ellipse(BODY.x + 8, BODY.y + 1, 8, 12, PAL.furDk, false, 'opacity="0.16"');
+    // fine fringe inside the outline, one strand per clump
+    if (FLUFF && (GEO_CUR.fringe || 0) > 0) {
+      s += furFringe(bodySamples(9), G.cx, 64, 16, 15,
+        GEO_CUR.bodyFurCycles || 16, 5.0, PAL.accentDk, 0.8, GEO_CUR.fringe * 0.45);
+    }
     // cream belly 闂?wider and taller for the fluffy breed so it reads as a
     // big soft chest rather than a small patch
     const bellyRX = FLUFF ? 9.5 : 7.0;
@@ -871,6 +891,36 @@
         `Q${n(px + lean * 0.55)} ${n(py + len * 0.55)} ${n(px + lean)} ${n(py + len)}`,
         colour, w, `opacity="${op}"`
       );
+    }
+    return out;
+  }
+
+  /* Fringe strokes just inside the silhouette, one per clump and pointing the
+   * same way. The reference's coat is two-scale: big clumps with finer strands
+   * running out of them. The clumps live in furOutline; these are the fine half,
+   * and because they sit inside the outline they cannot disturb the silhouette. */
+  function furFringe(samples, cx, cy, rx, ry, tufts, len, colour, w, op) {
+    const N = samples.length;
+    const per = N / Math.max(4, Math.round(tufts));
+    let out = '';
+    for (let k = 0; k < Math.round(tufts); k++) {
+      const i1 = (k + 0.5) * per;
+      const i = ((Math.round(i1) % N) + N) % N;
+      const [x, y] = samples[i];
+      const dx = x - cx;
+      const dy = y - cy;
+      const d = Math.hypot(dx, dy) || 1;
+      const nx = dx / d;
+      const ny = dy / d;
+      const j = Math.abs(Math.sin(k * 2.399 + 0.7));
+      const L = len * (0.55 + 0.75 * j);
+      const ax = x - nx * L;
+      const ay = y - ny * L;
+      // curve the strand so it reads as a brush stroke, not a spoke
+      const mx = x - nx * L * 0.45 - ny * L * 0.18;
+      const my = y - ny * L * 0.45 + nx * L * 0.18;
+      out += stroke(`M${n(ax)} ${n(ay)} Q${n(mx)} ${n(my)} ${n(x - nx * 0.4)} ${n(y - ny * 0.4)}`,
+        colour, w, `opacity="${op}"`);
     }
     return out;
   }
