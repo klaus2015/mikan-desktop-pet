@@ -1,4 +1,4 @@
-/* Mikan 闂?reference-matched chibi rig.
+﻿/* Mikan 闂?reference-matched chibi rig.
  *
  * Proportions are taken from measurements of shots/image_*.png, normalized by
  * the cat's total height H (ear tip to ground):
@@ -649,11 +649,16 @@
     // reference the tan also wraps AROUND each eye and runs down beside the
     // muzzle, so those two bands are part of the same wash.
     for (const side of [-1, 1]) {
-      s += ellipse(HEAD.x + side * 13, HEAD.y - 9, 6.0, 4.2, PAL.accent, false, 'opacity="0.15"');
-      s += ellipse(HEAD.x + side * 11.5, HEAD.y - 5.5, 5.5, 3.6, PAL.accent, false, 'opacity="0.11"');
+      // gradient fills: no hard rim where the wash ends. The fluffy breed needs
+      // slightly larger ellipses because the gradient falls off to nothing.
+      const wash = FLUFF ? 'url(#maskWash)' : PAL.accent;
+      const op = (v) => (FLUFF ? '' : `opacity="${v}"`);
+      const g = FLUFF ? 1.22 : 1.0;
+      s += ellipse(HEAD.x + side * 13, HEAD.y - 9, 6.0 * g, 4.2 * g, wash, false, op(0.15));
+      s += ellipse(HEAD.x + side * 11.5, HEAD.y - 5.5, 5.5 * g, 3.6 * g, wash, false, op(0.11));
       // around and below the eye
-      s += ellipse(HEAD.x + side * 8.6, HEAD.y - 2.6, 6.4, 4.4, PAL.accent, false, 'opacity="0.17"');
-      s += ellipse(HEAD.x + side * 6.8, HEAD.y + 2.2, 4.6, 3.0, PAL.accent, false, 'opacity="0.12"');
+      s += ellipse(HEAD.x + side * 8.6, HEAD.y - 2.6, 6.4 * g, 4.4 * g, wash, false, op(0.17));
+      s += ellipse(HEAD.x + side * 6.8, HEAD.y + 2.2, 4.6 * g, 3.0 * g, wash, false, op(0.12));
     }
 
     // Layer 3: fur strands inside the mask. The reference has clear downward
@@ -743,7 +748,7 @@
     }
 
     // muzzle: wide, shallow, its top edge tucked under the eyes. The fluffy
-    // breed gets a radial wash 閳?stacked translucent ellipses leave rings.
+    // breed gets a radial wash 闁?stacked translucent ellipses leave rings.
     if (FLUFF) {
       s += ellipse(HEAD.x, HEAD.y + 5.5 - (GEO_CUR.muzzleDY || 0), 12.6, 6.4, 'url(#muzzleWash)');
     } else {
@@ -800,19 +805,22 @@
         }
         continue;
       }
-      const wkCount = 4, wkLen = 9.6, wkStart = 7.4;
+      const wkCount = 5, wkLen = 9.8, wkStart = 7.2;
       for (let i = 0; i < wkCount; i++) {
         const dx = 3.2 + i * 1.5;
         const dy = 1.0 + i * 1.9;
         s += `<circle cx="${n(nx + side * dx)}" cy="${n(ny + dy)}" r="0.24" fill="${PAL.stripeDk}" opacity="0.5"/>`;
-        const spread = i / (wkCount - 1);
-        const wy = HEAD.y + 8.6 - (GEO_CUR.muzzleDY || 0) + spread * 5.6;
-        const wl = wkLen * (1 - spread * 0.28);
+        const spread = i / (wkCount - 1);          // 0 = upper, 1 = lower
+        const wy = HEAD.y + 8.0 - (GEO_CUR.muzzleDY || 0) + spread * 6.4;
+        const wl = wkLen * (1 - spread * 0.3);
+        // the fan: the top whisker lifts, the bottom ones sweep down
+        const endDY = -2.6 + spread * 7.4;
+        const midDY = -1.4 + spread * 3.2;
         s += stroke(
           `M${n(HEAD.x + side * wkStart)} ${n(wy)} ` +
-          `Q${n(HEAD.x + side * (wkStart + wl * 0.5))} ${n(wy - 0.7 + spread * 0.5)} ` +
-          `${n(HEAD.x + side * (wkStart + wl))} ${n(wy - 1.8 + spread * 2.6)}`,
-          PAL.stripeDk, 0.55, 'opacity="0.5"'
+          `Q${n(HEAD.x + side * (wkStart + wl * 0.52))} ${n(wy + midDY)} ` +
+          `${n(HEAD.x + side * (wkStart + wl))} ${n(wy + endDY)}`,
+          PAL.stripeDk, 0.42, 'opacity="0.45"'
         );
       }
     }
@@ -845,8 +853,8 @@
           // visible all the way round, thicker on the outer side 闂?not a
           // circle with a crescent sliver of gold.
           const ix = ex - side * 0.32;
-          s2 += ellipse(ix, ey + 0.05, 5.05, 4.05, '#E0A850');
-          s2 += ellipse(ex + side * 0.42, ey, 4.7, 3.75, '#3C2418');
+          s2 += ellipse(ix, ey + 0.05, 4.85, 3.9, '#E0A850');
+          s2 += ellipse(ex + side * 0.42, ey, 4.5, 3.6, '#3C2418');
           s2 += `<g id="pupil${id}">`;
           s2 += ellipse(ex, ey + 0.1, 3.05, 2.45, '#241408');
           s2 += ellipse(ex - 1.25, ey - 1.15, 1.45, 1.05, PAL.white);
@@ -948,6 +956,13 @@
           `<stop offset="0%" stop-color="${PAL.cream}" stop-opacity="0.95"/>` +
           `<stop offset="55%" stop-color="${PAL.cream}" stop-opacity="0.55"/>` +
           `<stop offset="100%" stop-color="${PAL.cream}" stop-opacity="0"/>` +
+          `</radialGradient>` +
+          // same trick for the tan cheek wash: flat translucent ellipses ended on
+          // a visible arc across the cheek
+          `<radialGradient id="maskWash" cx="50%" cy="50%" r="50%">` +
+          `<stop offset="0%" stop-color="${PAL.accent}" stop-opacity="0.34"/>` +
+          `<stop offset="60%" stop-color="${PAL.accent}" stop-opacity="0.18"/>` +
+          `<stop offset="100%" stop-color="${PAL.accent}" stop-opacity="0"/>` +
           `</radialGradient>`
         : '');
 
