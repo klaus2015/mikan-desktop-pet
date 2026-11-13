@@ -260,6 +260,18 @@
     }
 
     brain.update(dt);
+
+    // The gaze target rotates the head a couple of degrees. Left at whatever
+    // the real cursor happened to be, one ear always sat lower than the other,
+    // which skewed every symmetric comparison against the reference painting.
+    if (FREEZE && FORCE === 'idle') {
+      for (const k of ['headRot', 'headDX', 'headDY', 'pupilX', 'pupilY', 'eyeShiftX', 'eyeShiftY',
+                       'earL', 'earR']) {
+        if (pet.target) pet.target[k] = 0;
+        if (pet.pose) pet.pose[k] = 0;
+      }
+    }
+
     pet.update(dt);
     // overheat effects
     if (brain.state === 'overheat') {
