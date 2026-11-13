@@ -131,14 +131,14 @@
    * hand-placed stripes/mask/muzzle are authored against HEAD_RX/HEAD_RY and
    * were retuned for the fluffier head. */
   const GEO = {
-    smooth: { headRX: 21.0, headRY: 17.5, headK: 0.60, headKB: 0.66,
+    smooth: { headRX: 21.0, eyeDX: 6.8, eyeDY: -1.0, headRY: 17.5, headK: 0.60, headKB: 0.66,
               sh: 9.4, hip: 15.4, top: 52.5, haunch: 13.0, haunchR: 6.6,
               haunchShadeX: 4.6, haunchShadeY: 4.3 },
-    fluff:  { headRX: 24.5, headRY: 21.0, headK: 0.62, headKB: 0.82,
+    fluff:  { headRX: 23.2, headRY: 22.2, eyeDX: 7.5, eyeDY: -6.2, headK: 0.62, headKB: 0.82,
               sh: 17.0, hip: 22.0, top: 44.0, haunch: 14.4, haunchR: 7.2,
               haunchShadeX: 6.2, haunchShadeY: 5.6, bottomInset: 4.5,
-              earScale: 1.4, earWide: 2.0, tailAngleOff: 0,
-              furAmp: 5.0, furCycles: 17, tailLen: 12.0, tailCurve: [-0.38, -0.48], outlineW: 1.15, tailR0: 9.6, tailTaper: 2.4 },
+              earScale: 1.35, earWide: 3.2, tailAngleOff: 0,
+              furAmp: 2.5, furCycles: 24, tailLen: 12.0, tailCurve: [-0.38, -0.48], outlineW: 1.15, tailR0: 7.0, tailTaper: 1.9 },
   };
 
   const BODY = { x: G.cx, y: G.ground + G.bodyY };
@@ -245,37 +245,59 @@
     return out;
   }
 
-  /* Push every sample radially outward by a sine ripple: that is what turns a
-   * bald squircle into a long-haired silhouette. The ripple is weighted toward
-   * the cheeks 閳?the reference is smooth on the crown and fluffy at the sides. */
+  /* Silhouette fur: DISCRETE TUFTS, not a sine ripple.
+   *
+   * An even-amplitude ripple reads as a crinkled/folded edge, which is what the
+   * previous version looked like. Real long fur is a row of pointed clumps with
+   * smooth valleys between them, and the clumps differ in size. So each tuft is
+   * drawn as: valley on the base curve -> straight out to a point -> smooth
+   * quadratic back down to the next valley.
+   *
+   * `cycles` is reused as the tuft count; `amp` is how far the points stick out.
+   */
   function furOutline(samples, cx, cy, rx, ry, amp, cycles, smoothBottom) {
     const N = samples.length;
-    const pts = [];
-    for (let i = 0; i < N; i++) {
+    const TUFTS = Math.max(8, Math.round(cycles));
+    const per = N / TUFTS;
+
+    const weightAt = (x, y) => {
+      const below = clamp((y - cy) / ry, -1, 1) * 0.5 + 0.5;   // 0 top -> 1 bottom
+      let w = 0.28 + 0.72 * below;
+      // taper the ripple where the head meets the chest so no "collar" appears
+      if (smoothBottom && below > 0.72) w *= 1 - (below - 0.72) / 0.28 * 0.85;
+      return w;
+    };
+
+    // point on the base curve, pushed outward from the centre by `amount`
+    const at = (idx, amount) => {
+      const i = ((Math.round(idx) % N) + N) % N;
       const [x, y] = samples[i];
       const dx = x - cx;
       const dy = y - cy;
       const len = Math.hypot(dx, dy) || 1;
-      const below = clamp((y - cy) / ry, -1, 1) * 0.5 + 0.5;   // 0 top -> 1 bottom
-      let weight = 0.30 + 0.70 * below;
-      // The head's bottom edge meets the body; a wavy "collar" there reads as
-      // a hard separation. Taper the ripple off in the lowest quarter so the
-      // fur flows into the chest instead of drawing a neckline.
-      if (smoothBottom && below > 0.72) {
-        weight *= 1 - (below - 0.72) / 0.28 * 0.85;
-      }
-      const phase = (i / N) * Math.PI * 2 * cycles;
-      const ripple = 0.55 + 0.32 * Math.sin(phase) + 0.16 * Math.sin(phase * 2.7 + 1.1);
-      const push = amp * weight * ripple;
-      pts.push([x + (dx / len) * push, y + (dy / len) * push]);
-    }
-    // Quadratic through the midpoints: straight segments turn the tufts into
-    // sawteeth, and the reference's fur is soft scallops.
-    let d = `M${n((pts[N - 1][0] + pts[0][0]) / 2)} ${n((pts[N - 1][1] + pts[0][1]) / 2)} `;
-    for (let i = 0; i < N; i++) {
-      const cur = pts[i];
-      const nxt = pts[(i + 1) % N];
-      d += `Q${n(cur[0])} ${n(cur[1])} ${n((cur[0] + nxt[0]) / 2)} ${n((cur[1] + nxt[1]) / 2)} `;
+      return [x + (dx / len) * amount, y + (dy / len) * amount];
+    };
+    const weightOf = (idx) => {
+      const i = ((Math.round(idx) % N) + N) % N;
+      return weightAt(samples[i][0], samples[i][1]);
+    };
+
+    let d = '';
+    for (let k = 0; k < TUFTS; k++) {
+      const i0 = k * per;                 // valley before the tuft
+      const i1 = (k + 0.5) * per;         // the point
+      const i2 = (k + 1) * per;           // valley after
+      // size varies per tuft so the edge never looks mechanical
+      const jitter = 0.62 + 0.55 * Math.abs(Math.sin(k * 2.399 + 0.7));
+      const lift = amp * weightOf(i1) * jitter;
+      const v0 = at(i0, 0);
+      const tip = at(i1, lift);
+      const v2 = at(i2, 0);
+      // shoulder control: just outside the tip so the return side bulges
+      const sh = at(i1 + per * 0.26, lift * 0.42);
+      if (k === 0) d += `M${n(v0[0])} ${n(v0[1])} `;
+      d += `L${n(tip[0])} ${n(tip[1])} `;
+      d += `Q${n(sh[0])} ${n(sh[1])} ${n(v2[0])} ${n(v2[1])} `;
     }
     return d + 'Z';
   }
@@ -569,9 +591,9 @@
     if (PATTERN === 'points') {
       // dark leading edge: stroke the ear contour, then cover the interior
       // with cream so only a thin rim stays brown (no Z, keep it open)
-      s += `<path d="${earOutline(side)}" fill="none" stroke="${PAL.earEdge || PAL.accent}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>`;
+      s += `<path d="${earOutline(side)}" fill="none" stroke="${PAL.earEdge || PAL.accent}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>`;
       s += `<path d="${earInnerPath(side, 0.80)}" fill="${PAL.fur}"/>`;
-      s += `<path d="${earInnerPath(side, 0.55)}" fill="${PAL.earIn}"/>`;
+      s += `<path d="${earInnerPath(side, 0.64)}" fill="${PAL.earIn}"/>`;
     } else {
       s += `<path d="${earInnerPath(side)}" fill="${PAL.earIn}"/>`;
     }
@@ -597,7 +619,7 @@
       `C${x(2)} ${y(-4.7)} ${x(1)} ${y(-4.6)} ${x(0)} ${y(-4.6)} ` +
       `C${x(-1)} ${y(-4.6)} ${x(-2)} ${y(-4.7)} ${x(-4)} ${y(-4.6)} ` +
       `C${x(-7)} ${y(-4.5)} ${x(-11)} ${y(-6)} ${x(-14)} ${y(-10)} Z`,
-      PAL.accent, false, 'opacity="0.42"'
+      PAL.accent, false, 'opacity="0.56"'
     );
 
     // Feathered lower edge of the cap: alternating scallops that dip below the
@@ -741,8 +763,10 @@
     let s = '';
     for (const side of [-1, 1]) {
       const id = side < 0 ? 'L' : 'R';
-      const ex = HEAD.x + side * EYE_POS.dx;
-      const ey = EYE_POS.y;
+      const edx = GEO_CUR.eyeDX === undefined ? EYE_POS.dx : GEO_CUR.eyeDX;
+      const edy = GEO_CUR.eyeDY === undefined ? -1.0 : GEO_CUR.eyeDY;
+      const ex = HEAD.x + side * edx;
+      const ey = HEAD.y + edy;
       s += `<g id="eye${id}" class="eye">`;
       if (BEAN) {
         s += `<g id="pupil${id}">`;
@@ -761,7 +785,7 @@
           s2 += ellipse(ix, ey + 0.1, 4.15, 4.25, '#E0A850');
           s2 += ellipse(ex + side * 0.55, ey, 4.05, 4.15, '#3C2418');
           s2 += `<g id="pupil${id}">`;
-          s2 += ellipse(ex, ey + 0.1, 2.6, 2.35, '#241408');
+          s2 += ellipse(ex, ey + 0.1, 3.2, 2.9, '#241408');
           s2 += ellipse(ex - 1.1, ey - 1.2, 1.4, 1.1, PAL.white);
           s2 += ellipse(ex + 1.2, ey + 1.1, 0.65, 0.5, PAL.white, false, 'opacity="0.92"');
           s2 += `</g>`;
@@ -790,16 +814,31 @@
 
   const TAIL_SEGMENTS = 14;
 
+  /* Tail radius per segment. The pointed breed's plume tapers and its edge is
+   * scalloped (alternating +- so the silhouette reads as fur rather than a
+   * smooth tube). */
+  function tailRadiusAt(i, t) {
+    if (PATTERN !== 'points') return 2.95 - t * 0.65;
+    const base = (GEO_CUR.tailR0 || 5.5) - t * (GEO_CUR.tailTaper || 1.15);
+    const scallop = (i % 2 === 0 ? 0.34 : -0.22) * (1 - t * 0.55);
+    return Math.max(1.1, base + scallop);
+  }
+
   function buildTail() {
-    // the plume is fatter than the tabby's whip, so its outline has to be too
-    // or the stroke sinks inside the segment circles
-    const ulW = PATTERN === 'points' ? (GEO_CUR.tailR0 || 5.5) * 1.85 : 5.8;
-    let s = `<path id="tailUnder" fill="none" stroke="${PAL.outline}" stroke-width="${ulW}" stroke-linecap="round" stroke-linejoin="round"/>`;
+    // Two passes. A single constant-width stroke cannot taper with the tail,
+    // which is exactly why the old version read as a flat paddle: draw an
+    // outline-coloured circle per segment underneath, then the coat circles on
+    // top, and the silhouette follows the taper automatically.
+    const rim = PATTERN === 'points' ? 0.78 : 0.8;
+    let s = `<g id="tailUnderG">`;
     for (let i = 0; i < TAIL_SEGMENTS; i++) {
       const t = i / (TAIL_SEGMENTS - 1);
-      // a pointed breed's tail is a long-haired plume: fat at the base and
-      // tapering hard, or it reads as a wooden stick
-      const r = PATTERN === 'points' ? (GEO_CUR.tailR0 || 5.5) - t * (GEO_CUR.tailTaper || 1.15) : 2.95 - t * 0.65;
+      s += `<circle id="tailUnder${i}" r="${n(tailRadiusAt(i, t) + rim)}" fill="${PAL.outline}"/>`;
+    }
+    s += `</g>`;
+    for (let i = 0; i < TAIL_SEGMENTS; i++) {
+      const t = i / (TAIL_SEGMENTS - 1);
+      const r = tailRadiusAt(i, t);
       const band = Math.floor(i / 1.7) % 3;
       let core;
       if (PATTERN === 'points') {
@@ -832,7 +871,8 @@
       : headD;
     const bd = FLUFF
       ? furOutline(bodySamples(9), G.cx, 64, 16, 15,
-                   (GEO_CUR.furAmp || 1.85) * 0.8, (GEO_CUR.furCycles || 12) + 2)
+                   (GEO_CUR.furAmp || 1.85) * 0.85, (GEO_CUR.furCycles || 12) + 2,
+                   true)   // smooth the ground contact so the base is not sawteeth
       : bodyPath();
 
     defs.innerHTML =

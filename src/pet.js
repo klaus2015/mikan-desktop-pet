@@ -83,7 +83,11 @@
     this.headW.appendChild(this.tintHead);
 
     this.tailSegs = [];
-    for (let i = 0; i < A.TAIL_SEGMENTS; i++) this.tailSegs.push(this.q('#tailSeg' + i));
+    this.tailUnderSegs = [];
+    for (let i = 0; i < A.TAIL_SEGMENTS; i++) {
+      this.tailSegs.push(this.q('#tailSeg' + i));
+      this.tailUnderSegs.push(this.q('#tailUnder' + i));
+    }
     this.tailUnder = this.q('#tailUnder');
 
     this.mouthShut = this.q('#mouthShut');
@@ -332,8 +336,13 @@
       const sx = g.cx + dxr * cs - dyr * sn;
       const sy = oy + dxr * sn + dyr * cs;
       underD += (i === 0 ? `M${sx.toFixed(2)} ${sy.toFixed(2)}` : `L${sx.toFixed(2)} ${sy.toFixed(2)}`);
+      const tf = `translate(${sx.toFixed(2)} ${sy.toFixed(2)}) rotate(${(ang + p.bodyRot).toFixed(1)})`;
       const seg = this.tailSegs[i];
-      seg.setAttribute('transform', `translate(${sx.toFixed(2)} ${sy.toFixed(2)}) rotate(${(ang + p.bodyRot).toFixed(1)})`);
+      if (seg) seg.setAttribute('transform', tf);
+      // the outline circles live in their own layer underneath; they have to
+      // follow exactly or the rim drifts off the coat
+      const us = this.tailUnderSegs[i];
+      if (us) us.setAttribute('transform', tf);
     }
     // one continuous silhouette under the segment fills
     if (this.tailUnder) this.tailUnder.setAttribute('d', underD);
