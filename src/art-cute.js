@@ -118,7 +118,7 @@
 
   /* Mikan's geometry is the approved design and is not supposed to change.
    * Twice now a sweep aimed at the ragdoll used a regex with no breed anchor and
-   * rewrote the smooth line too 鈥?the second time it moved Mikan's eyes 35px up
+   * rewrote the smooth line too 闂?the second time it moved Mikan's eyes 35px up
    * onto the forehead stripes and nobody noticed for five rounds. This complains
    * loudly if anything drifts, so a bad bulk edit is caught the moment the art
    * is built rather than in a screenshot a week later.
@@ -201,8 +201,8 @@
               sh: 17.0, hip: 23.0, top: 48.5, haunch: 15.4, haunchR: 7.2,
               haunchShadeX: 6.2, haunchShadeY: 5.6, bottomInset: 7.5, bellyLift: 1.5, muzzleDY: 6.0,
               earScale: 1.35, earWide: 0.2, earOuter: 11.5, tailAngleOff: 0,
-              earBand: 1.2, eyelid: 1.0, furTex: 0, bodyFurAmp: 2.1, bodyFurCycles: 26, bodyTex: 0,
-              furAmp: 2.5, furCycles: 24, tailLen: 12.0, tailCurve: [-0.38, -0.32], outlineW: 1.15, tailR0: 11.4, tailTaper: 6.4 },
+              earBand: 1.2, eyelid: 1.0, furTex: 0, bodyFurAmp: 2.9, bodyFurCycles: 21, bodyFurPhase: 0, tuftDroop: 0, bodyTex: 0,
+              furAmp: 3.2, furCycles: 19, tailLen: 12.0, tailCurve: [-0.38, -0.32], outlineW: 1.15, tailR0: 11.4, tailTaper: 6.4 },
   };
 
   const BODY = { x: G.cx, y: G.ground + G.bodyY };
@@ -324,10 +324,11 @@
    *
    * `cycles` is reused as the tuft count; `amp` is how far the points stick out.
    */
-  function furOutline(samples, cx, cy, rx, ry, amp, cycles, smoothBottom) {
+  function furOutline(samples, cx, cy, rx, ry, amp, cycles, smoothBottom, phase) {
     const N = samples.length;
     const TUFTS = Math.max(8, Math.round(cycles));
     const per = N / TUFTS;
+    const ph = phase || 0;   // in tuft units: aligns the clumps with the reference
 
     const weightAt = (x, y) => {
       const below = clamp((y - cy) / ry, -1, 1) * 0.5 + 0.5;   // 0 top -> 1 bottom
@@ -353,19 +354,27 @@
 
     let d = '';
     for (let k = 0; k < TUFTS; k++) {
-      const i0 = k * per;                 // valley before the tuft
-      const i1 = (k + 0.5) * per;         // the point
-      const i2 = (k + 1) * per;           // valley after
+      const i0 = (k + ph) * per;          // valley before the tuft
+      const i1 = (k + ph + 0.5) * per;    // the point
+      const i2 = (k + ph + 1) * per;      // valley after
       // size varies per tuft so the edge never looks mechanical
       const jitter = 0.62 + 0.55 * Math.abs(Math.sin(k * 2.399 + 0.7));
       const lift = amp * weightOf(i1) * jitter;
-      const v0 = at(i0, 0);
+      // The valleys cut INWARD. Pushing the points out alone swells the whole
+      // silhouette (and the bounding box, which shrinks the cat); carving the
+      // valleys in gives the same visual relief at the same mean radius, which
+      // is how the reference's clumps overlap like shingles.
+      const dip = lift * (GEO_CUR.tuftDroop === undefined ? 0.45 : GEO_CUR.tuftDroop);
+      const v0 = at(i0, -dip);
       const tip = at(i1, lift);
-      const v2 = at(i2, 0);
-      // shoulder control: just outside the tip so the return side bulges
-      const sh = at(i1 + per * 0.26, lift * 0.42);
+      const v2 = at(i2, -dip);
+      // Both sides of a clump are CURVED. A straight L up to the point plus a
+      // curve back turns the silhouette into a sawblade; the reference's fur is
+      // a row of overlapping teardrops with concave valleys.
+      const rise = at(i0 + per * 0.34, lift * 0.55);
+      const sh = at(i1 + per * 0.30, lift * 0.34);
       if (k === 0) d += `M${n(v0[0])} ${n(v0[1])} `;
-      d += `L${n(tip[0])} ${n(tip[1])} `;
+      d += `Q${n(rise[0])} ${n(rise[1])} ${n(tip[0])} ${n(tip[1])} `;
       d += `Q${n(sh[0])} ${n(sh[1])} ${n(v2[0])} ${n(v2[1])} `;
     }
     return d + 'Z';
@@ -426,7 +435,7 @@
     s += ellipse(BODY.x, BODY.y + (FLUFF ? 4.5 : 3.0), bellyRX, bellyRY, FLUFF ? PAL.creamWarm : PAL.cream);
     // long interior fur strands: the reference's body is brushed all over in
     // long arcs. These sit inside the clip so they cannot disturb the
-    // silhouette 閳?the tuft-size experiment that DID move the outline measured
+    // silhouette 闂?the tuft-size experiment that DID move the outline measured
     // much worse because the tufts then failed to line up with the reference's.
     if (FLUFF) {
       const bOp = GEO_CUR.bodyTex === undefined ? 0 : GEO_CUR.bodyTex;
@@ -1099,7 +1108,8 @@
       ? furOutline(bodySamples(9), G.cx, 64, 16, 15,
                    GEO_CUR.bodyFurAmp === undefined ? (GEO_CUR.furAmp || 1.85) * 0.85 : GEO_CUR.bodyFurAmp,
                    GEO_CUR.bodyFurCycles === undefined ? (GEO_CUR.furCycles || 12) + 2 : GEO_CUR.bodyFurCycles,
-                   true)   // smooth the ground contact so the base is not sawteeth
+                   true,   // smooth the ground contact so the base is not sawteeth
+                   GEO_CUR.bodyFurPhase || 0)
       : bodyPath();
 
     defs.innerHTML =
