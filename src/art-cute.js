@@ -1,4 +1,4 @@
-﻿/* Mikan 闂?reference-matched chibi rig.
+/* Mikan 闂?reference-matched chibi rig.
  *
  * Proportions are taken from measurements of shots/image_*.png, normalized by
  * the cat's total height H (ear tip to ground):
@@ -67,6 +67,9 @@
         furDk:    '#EFE1CE',
         furLt:    '#FFFCF7',
         cream:    '#FFFFFF',
+        // the reference's chest is a warm cream, not white: a pure-white belly
+        // ellipse reads as a pasted-on highlight
+        creamWarm: '#FCF0E4',
         creamDk:  '#F3E9DC',
         tan:      '#EADCCB',
         accent:   '#C89C78',   // the tan-brown points
@@ -359,7 +362,7 @@
     // big soft chest rather than a small patch
     const bellyRX = FLUFF ? 9.5 : 7.0;
     const bellyRY = FLUFF ? 11.5 : 9.6;
-    s += ellipse(BODY.x, BODY.y + (FLUFF ? 4.5 : 3.0), bellyRX, bellyRY, PAL.cream);
+    s += ellipse(BODY.x, BODY.y + (FLUFF ? 4.5 : 3.0), bellyRX, bellyRY, FLUFF ? PAL.creamWarm : PAL.cream);
     // flank stripes 闂?colour-pointed breeds have none
     if (PATTERN !== 'points') {
       for (let i = 0; i < 3; i++) {
@@ -426,14 +429,23 @@
     const cx = HEAD.x;
     const topY = HEAD.y + 11.5;
     const w = 17.5;
+    // The scallops have to reach BELOW the head's own bottom outline
+    // (HEAD.y + HEAD_RY), otherwise that outline shows as a hard horizontal
+    // line straight across the chest.
+    const reach = Math.max(0, HEAD.y + GEO_CUR.headRY + 3.5 - (topY + 1.5));
     // scalloped bottom edge: alternating bumps read as fur tufts
     let d = `M${n(cx - w)} ${n(topY)} `;
     const bumps = 5;
     for (let i = 0; i < bumps; i++) {
       const x0 = cx - w + (2 * w / bumps) * i;
       const x1 = x0 + (2 * w / bumps);
-      const depth = (i % 2 === 0) ? 7.5 : 5.5;
-      d += `Q${n((x0 + x1) / 2)} ${n(topY + depth)} ${n(x1)} ${n(topY + 1.5)} `;
+      // A quadratic only reaches about half way to its control point, so the
+      // control has to be well over twice the required depth. Both the tips and
+      // the valleys have to clear the head's outline — if the valleys spring
+      // back up, the outline shows through the gaps.
+      const valley = reach * 1.05;
+      const depth = (i % 2 === 0) ? reach * 2.4 : reach * 2.15;
+      d += `Q${n((x0 + x1) / 2)} ${n(topY + depth)} ${n(x1)} ${n(topY + valley)} `;
     }
     // close back up along the top (hidden under the chin)
     d += `L${n(cx + w)} ${n(topY - 4)} L${n(cx - w)} ${n(topY - 4)} Z`;
@@ -481,7 +493,7 @@
     const pry = GEO_CUR.pawRY || 2.9;
     const cx = BODY.x + side * pdx;
     const cy = G.ground - pry * 0.62;
-    let s = ellipse(cx, cy, prx, pry, PAL.cream, true);
+    let s = ellipse(cx, cy, prx, pry, FLUFF ? PAL.fur : PAL.cream, true);
     const toe = prx * 0.26;
     s += stroke(`M${n(cx - toe)} ${n(cy + 0.1)} L${n(cx - toe)} ${n(cy + pry * 0.5)}`, PAL.creamDk, 0.65);
     s += stroke(`M${n(cx + toe)} ${n(cy + 0.1)} L${n(cx + toe)} ${n(cy + pry * 0.5)}`, PAL.creamDk, 0.65);
@@ -748,7 +760,7 @@
     }
 
     // muzzle: wide, shallow, its top edge tucked under the eyes. The fluffy
-    // breed gets a radial wash 闁?stacked translucent ellipses leave rings.
+    // breed gets a radial wash 闂?stacked translucent ellipses leave rings.
     if (FLUFF) {
       s += ellipse(HEAD.x, HEAD.y + 5.5 - (GEO_CUR.muzzleDY || 0), 12.6, 6.4, 'url(#muzzleWash)');
     } else {
