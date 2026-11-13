@@ -140,7 +140,7 @@
     fluff:  { headRX: 23.2, pawX: 7.0, pawRX: 5.4, pawRY: 3.5, headRY: 22.2, eyeDX: 7.5, eyeDY: -6.8, headK: 0.62, headKB: 0.82,
               sh: 17.0, hip: 23.0, top: 44.0, haunch: 15.4, haunchR: 7.2,
               haunchShadeX: 6.2, haunchShadeY: 5.6, bottomInset: 7.5, bellyLift: 3.0, muzzleDY: 6.0,
-              earScale: 1.35, earWide: 0.2, earOuter: 13.0, tailAngleOff: 0,
+              earScale: 1.35, earWide: 0.2, earOuter: 11.5, tailAngleOff: 0,
               furAmp: 2.5, furCycles: 24, tailLen: 12.0, tailCurve: [-0.38, -0.48], outlineW: 1.15, tailR0: 11.4, tailTaper: 6.4 },
   };
 
@@ -616,7 +616,7 @@
       // dark leading edge: stroke the ear contour, then cover the interior
       // with cream so only a thin rim stays brown (no Z, keep it open)
       s += `<path d="${earOutline(side)}" fill="none" stroke="${PAL.earEdge || PAL.accent}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>`;
-      s += `<path d="${earInnerPath(side, 0.76)}" fill="${PAL.fur}"/>`;
+      s += `<path d="${earInnerPath(side, 0.78)}" fill="${PAL.fur}"/>`;
       s += `<path d="${earInnerPath(side, 0.78)}" fill="${PAL.earIn}"/>`;
     } else {
       s += `<path d="${earInnerPath(side)}" fill="${PAL.earIn}"/>`;
