@@ -355,12 +355,12 @@
     let s = path(d, PAL.fur, true);
     s += `<g clip-path="url(#clip-body)">`;
     s += ellipse(BODY.x + 8, BODY.y + 1, 8, 12, PAL.furDk, false, 'opacity="0.16"');
-    // cream belly 闁?wider and taller for the fluffy breed so it reads as a
+    // cream belly 闂?wider and taller for the fluffy breed so it reads as a
     // big soft chest rather than a small patch
     const bellyRX = FLUFF ? 9.5 : 7.0;
     const bellyRY = FLUFF ? 11.5 : 9.6;
     s += ellipse(BODY.x, BODY.y + (FLUFF ? 4.5 : 3.0), bellyRX, bellyRY, PAL.cream);
-    // flank stripes 闁?colour-pointed breeds have none
+    // flank stripes 闂?colour-pointed breeds have none
     if (PATTERN !== 'points') {
       for (let i = 0; i < 3; i++) {
         const y = 55 + i * 5.2;
@@ -597,15 +597,15 @@
 
   function buildEar(side) {
     // The reference ear is mostly CREAM with a dark V along the outer edge and
-    // a pink pocket inside 闁?a solid dark triangle reads as a devil horn.
+    // a pink pocket inside 闂?a solid dark triangle reads as a devil horn.
     const outer = PATTERN === 'points' ? PAL.fur : PAL.fur;
     let s = `<path d="${earFillPath(side)}" fill="${outer}"/>`;
     if (PATTERN === 'points') {
       // dark leading edge: stroke the ear contour, then cover the interior
       // with cream so only a thin rim stays brown (no Z, keep it open)
       s += `<path d="${earOutline(side)}" fill="none" stroke="${PAL.earEdge || PAL.accent}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>`;
-      s += `<path d="${earInnerPath(side, 0.80)}" fill="${PAL.fur}"/>`;
-      s += `<path d="${earInnerPath(side, 0.74)}" fill="${PAL.earIn}"/>`;
+      s += `<path d="${earInnerPath(side, 0.70)}" fill="${PAL.fur}"/>`;
+      s += `<path d="${earInnerPath(side, 0.62)}" fill="${PAL.earIn}"/>`;
     } else {
       s += `<path d="${earInnerPath(side)}" fill="${PAL.earIn}"/>`;
     }
@@ -614,14 +614,14 @@
   }
 
   /* Colour-point mask: soft, feathered tan that melts into the cream fur.
-   * The reference has NO hard edge 闁?the colour fades gradually, especially
+   * The reference has NO hard edge 闂?the colour fades gradually, especially
    * around the eyes and cheeks. Built from overlapping translucent layers. */
   function buildMask() {
     const x = (dx) => n(HEAD.x + dx);
     const y = (dy) => n(HEAD.y + dy);
     let s = `<g clip-path="url(#clip-head)">`;
 
-    // Layer 1: the core mask. The reference crown is only ~13% dark 闁?this is
+    // Layer 1: the core mask. The reference crown is only ~13% dark 闂?this is
     // a faint tan wash, not a cap. Anything stronger reads as a helmet.
     s += path(
       `M${x(-14)} ${y(-10)} ` +
@@ -644,7 +644,7 @@
       }
     }
 
-    // Layer 2: feathered fringe 闁?wide translucent haze under and beside the
+    // Layer 2: feathered fringe 闂?wide translucent haze under and beside the
     // cap so it melts into the cream instead of ending on a line. Kept ABOVE
     // the eye band (the reference's cheeks are light fur with faint tan).
     for (const side of [-1, 1]) {
@@ -652,29 +652,39 @@
       s += ellipse(HEAD.x + side * 11.5, HEAD.y - 5.5, 5.5, 3.6, PAL.accent, false, 'opacity="0.11"');
     }
 
-    // Layer 3: subtle fur strands within the mask (the reference has these)
+    // Layer 3: fur strands inside the mask. The reference has clear downward
+    // brush strokes through the tan; without them the mask looks airbrushed.
     for (const side of [-1, 1]) {
-      for (let i = 0; i < 3; i++) {
-        const sx = HEAD.x + side * (6 + i * 4);
-        const sy = HEAD.y - 12 + i * 3;
+      for (let i = 0; i < 5; i++) {
+        const sx = HEAD.x + side * (4.5 + i * 2.9);
+        const sy = HEAD.y - 14.5 + i * 1.6;
         s += stroke(
-          `M${n(sx)} ${n(sy)} Q${n(sx + side * 1.5)} ${n(sy + 3)} ${n(sx + side * 0.5)} ${n(sy + 5.5)}`,
-          PAL.accentDk, 0.6, 'opacity="0.22"'
+          `M${n(sx)} ${n(sy)} Q${n(sx + side * 1.6)} ${n(sy + 3.4)} ${n(sx + side * 0.6)} ${n(sy + 6.2)}`,
+          PAL.accentDk, 0.85, 'opacity="0.34"'
         );
       }
     }
 
-    // Cream blaze: narrow at the nose bridge, widening toward the crown
+    // Cream blaze: narrow at the nose bridge, widening toward the crown. The
+    // reference's is NARROW with ragged edges 鈥?a wide straight stripe reads as
+    // paint, so it is drawn in two passes (soft halo, then the core).
     s += path(
-      `M${x(-1.2)} ${y(-3.5)} ` +
-      `C${x(-1.5)} ${y(-8)} ${x(-3.8)} ${y(-13)} ${x(-3.2)} ${y(-18.5)} ` +
-      `L${x(3.2)} ${y(-18.5)} ` +
-      `C${x(3.8)} ${y(-13)} ${x(1.5)} ${y(-8)} ${x(1.2)} ${y(-3.5)} Z`,
+      `M${x(-1.7)} ${y(-3.5)} ` +
+      `C${x(-2.1)} ${y(-9)} ${x(-4.0)} ${y(-14)} ${x(-3.5)} ${y(-18.5)} ` +
+      `L${x(3.5)} ${y(-18.5)} ` +
+      `C${x(4.0)} ${y(-14)} ${x(2.1)} ${y(-9)} ${x(1.7)} ${y(-3.5)} Z`,
+      PAL.fur, false, 'opacity="0.45"'
+    );
+    s += path(
+      `M${x(-0.9)} ${y(-3.5)} ` +
+      `C${x(-1.2)} ${y(-8.5)} ${x(-2.7)} ${y(-13.5)} ${x(-2.3)} ${y(-18.5)} ` +
+      `L${x(2.3)} ${y(-18.5)} ` +
+      `C${x(2.7)} ${y(-13.5)} ${x(1.2)} ${y(-8.5)} ${x(0.9)} ${y(-3.5)} Z`,
       PAL.fur, false
     );
     // soften the blaze top
-    s += ellipse(HEAD.x, HEAD.y - 17, 4.5, 2.0, PAL.fur, false, 'opacity="0.6"');
-    // and a broad cream haze over the temples 闁?the reference's outer head is
+    s += ellipse(HEAD.x, HEAD.y - 17, 3.6, 2.0, PAL.fur, false, 'opacity="0.6"');
+    // and a broad cream haze over the temples 闂?the reference's outer head is
     // mostly light fur with just hints of tan, not a solid cap
     for (const side of [-1, 1]) {
       s += ellipse(HEAD.x + side * 16, HEAD.y - 10, 6.5, 7.5, PAL.fur, false, 'opacity="0.30"');
@@ -728,8 +738,15 @@
       }
     }
 
-    // muzzle: wide, shallow, its top edge tucked under the eyes
-    s += ellipse(HEAD.x, HEAD.y + 5.4, 9.2, 4.4, PAL.cream);
+    // muzzle: wide, shallow, its top edge tucked under the eyes. The fluffy
+    // breed's is softer 鈥?a flat white ellipse reads as a pasted-on patch.
+    if (FLUFF) {
+      s += ellipse(HEAD.x, HEAD.y + 5.6, 10.4, 5.0, PAL.cream, false, 'opacity="0.55"');
+      s += ellipse(HEAD.x, HEAD.y + 5.4, 8.4, 3.9, PAL.cream, false, 'opacity="0.75"');
+      s += ellipse(HEAD.x, HEAD.y + 5.2, 6.2, 2.8, PAL.cream);
+    } else {
+      s += ellipse(HEAD.x, HEAD.y + 5.4, 9.2, 4.4, PAL.cream);
+    }
     s += `</g>`;
 
     // nose sits high on the muzzle, right under the eye line
@@ -794,7 +811,7 @@
         let s2 = '';
         if (big) {
           // The reference eye is an OVAL (wider than tall) with the gold ring
-          // visible all the way round, thicker on the outer side 閳?not a
+          // visible all the way round, thicker on the outer side 闁?not a
           // circle with a crescent sliver of gold.
           const ix = ex - side * 0.32;
           s2 += ellipse(ix, ey + 0.05, 5.05, 4.05, '#E0A850');
