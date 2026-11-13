@@ -201,8 +201,8 @@
               sh: 17.0, hip: 23.0, top: 48.5, haunch: 15.4, haunchR: 7.2,
               haunchShadeX: 6.2, haunchShadeY: 5.6, bottomInset: 7.5, bellyLift: 1.5, muzzleDY: 6.0,
               earScale: 1.35, earWide: 0.2, earOuter: 11.5, tailAngleOff: 0,
-              earBand: 1.2, eyelid: 1.0, furTex: 0, bodyFurAmp: 3.9, bodyFurCycles: 16, bodyFurPhase: 0, tuftDroop: 0.6, tuftRise: 0.40, tuftFall: 0.18, tuftVar: 0.45, fringe: 0, bodyTex: 0,
-              furAmp: 3.4, furCycles: 18, tailLen: 12.0, tailCurve: [-0.38, -0.32], outlineW: 1.15, tailR0: 11.4, tailTaper: 6.4 },
+              earBand: 1.2, eyelid: 1.0, furTex: 0, bodyFurAmp: 3.9, bodyFurCycles: 16, bodyFurPhase: 0, tuftDroop: 0.6, tuftRise: 0.40, tuftFall: 0.18, tuftVar: 0.45, maskSlant: 35, fringe: 0, bodyTex: 0,
+              furAmp: 3.4, furCycles: 18, tailLen: 12.0, tailCurve: [-0.38, -0.32], outlineW: 1.15, tailR0: 10.4, tailTaper: 5.4, tailRoot: 0.50 },
   };
 
   const BODY = { x: G.cx, y: G.ground + G.bodyY };
@@ -762,18 +762,27 @@
     const y = (dy) => n(HEAD.y + dy);
     let s = `<g clip-path="url(#clip-head)">`;
 
-    // Layer 1: the core mask. The reference crown is only ~13% dark 闂?this is
-    // a faint tan wash, not a cap. Anything stronger reads as a helmet.
-    s += path(
-      `M${x(-14)} ${y(-10)} ` +
-      `C${x(-16)} ${y(-15.5)} ${x(-10)} ${y(-18.5)} ${x(0)} ${y(-18.5)} ` +
-      `C${x(10)} ${y(-18.5)} ${x(16)} ${y(-15.5)} ${x(14)} ${y(-10)} ` +
-      `C${x(11)} ${y(-6)} ${x(7)} ${y(-4.5)} ${x(4)} ${y(-4.6)} ` +
-      `C${x(2)} ${y(-4.7)} ${x(1)} ${y(-4.6)} ${x(0)} ${y(-4.6)} ` +
-      `C${x(-1)} ${y(-4.6)} ${x(-2)} ${y(-4.7)} ${x(-4)} ${y(-4.6)} ` +
-      `C${x(-7)} ${y(-4.5)} ${x(-11)} ${y(-6)} ${x(-14)} ${y(-10)} Z`,
-      PAL.accent, false, 'opacity="0.56"'
-    );
+    // Layer 1: the two tan masses either side of the blaze. The reference's are
+    // SLANTED - each runs from high on the crown down toward the outer corner of
+    // the eye - so they are drawn as rotated lobes rather than one symmetric cap.
+    // Rotating only the faint wash below was invisible; the solid mass is what
+    // carries the lean.
+    const capOp = GEO_CUR.maskOp === undefined ? 0.5 : GEO_CUR.maskOp;
+    const capSl = (GEO_CUR.maskSlant === undefined ? 0 : GEO_CUR.maskSlant);
+    for (const side of [-1, 1]) {
+      const lobes = [
+        [9.0, -12.0, 7.0, 4.6, 1.00],
+        [12.4, -6.6, 5.6, 3.8, 0.85],
+        [7.0, -4.0, 4.6, 2.8, 0.55],
+      ];
+      for (const [lx, ly, lrx, lry, lw] of lobes) {
+        const ecx = HEAD.x + side * lx;
+        const ecy = HEAD.y + ly;
+        const rot = capSl ? ` transform="rotate(${n(capSl * side)} ${n(ecx)} ${n(ecy)})"` : '';
+        s += ellipse(ecx, ecy, lrx, lry, PAL.accent, false,
+          `opacity="${n(capOp * lw)}"${rot}`);
+      }
+    }
 
     // Feathered lower edge of the cap: alternating scallops that dip below the
     // solid band so the boundary breaks up instead of forming an arc.
@@ -794,12 +803,22 @@
       // slightly larger ellipses because the gradient falls off to nothing.
       const wash = FLUFF ? 'url(#maskWash)' : PAL.accent;
       const op = (v) => (FLUFF ? '' : `opacity="${v}"`);
+      // The reference's tan is SLANTED: each patch's long axis runs from the
+      // upper-outer head down toward the inner corner of the eye, so the
+      // tan/cream boundary is a diagonal, not a horizontal band. Rotating the
+      // wash ellipses about their own centres is what puts that lean in.
+      const sl = (GEO_CUR.maskSlant === undefined ? 0 : GEO_CUR.maskSlant) * side;
+      const rot = (ecx, ecy) => (sl ? `transform="rotate(${n(sl)} ${n(ecx)} ${n(ecy)})"` : '');
       const g = 1.0;
-      s += ellipse(HEAD.x + side * 13, HEAD.y - 9, 6.0 * g, 4.2 * g, wash, false, op(0.15));
-      s += ellipse(HEAD.x + side * 11.5, HEAD.y - 5.5, 5.5 * g, 3.6 * g, wash, false, op(0.11));
+      let cx1 = HEAD.x + side * 13, cy1 = HEAD.y - 9;
+      s += ellipse(cx1, cy1, 6.0 * g, 4.2 * g, wash, false, `${op(0.15)} ${rot(cx1, cy1)}`);
+      let cx2 = HEAD.x + side * 11.5, cy2 = HEAD.y - 5.5;
+      s += ellipse(cx2, cy2, 5.5 * g, 3.6 * g, wash, false, `${op(0.11)} ${rot(cx2, cy2)}`);
       // around and below the eye
-      s += ellipse(HEAD.x + side * 8.6, HEAD.y - 2.6, 6.4 * g, 4.4 * g, wash, false, op(0.17));
-      s += ellipse(HEAD.x + side * 6.8, HEAD.y + 2.2, 4.6 * g, 3.0 * g, wash, false, op(0.12));
+      let cx3 = HEAD.x + side * 8.6, cy3 = HEAD.y - 2.6;
+      s += ellipse(cx3, cy3, 6.4 * g, 4.4 * g, wash, false, `${op(0.17)} ${rot(cx3, cy3)}`);
+      let cx4 = HEAD.x + side * 6.8, cy4 = HEAD.y + 2.2;
+      s += ellipse(cx4, cy4, 4.6 * g, 3.0 * g, wash, false, `${op(0.12)} ${rot(cx4, cy4)}`);
     }
 
     // Layer 3: fur strands inside the mask. The reference has clear downward
@@ -1106,7 +1125,12 @@
     if (PATTERN !== 'points') return 2.95 - t * 0.65;
     const base = (GEO_CUR.tailR0 || 5.5) - t * (GEO_CUR.tailTaper || 1.15);
     const scallop = (i % 2 === 0 ? 0.34 : -0.22) * (1 - t * 0.55);
-    return Math.max(1.1, base + scallop);
+    // The tail NARROWS where it enters the body: the reference's plume is thin
+    // at the root and only swells once it is clear of the hip, which is what
+    // makes it read as coming from behind rather than sprouting out of the side.
+    const root = GEO_CUR.tailRoot === undefined ? 0 : GEO_CUR.tailRoot;
+    const pinch = root > 0 ? Math.min(1, root + (t / 0.28) * (1 - root)) : 1;
+    return Math.max(1.1, (base + scallop) * pinch);
   }
 
   function buildTail() {
