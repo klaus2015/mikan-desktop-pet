@@ -141,8 +141,8 @@
               sh: 17.0, hip: 23.0, top: 44.0, haunch: 15.4, haunchR: 7.2,
               haunchShadeX: 6.2, haunchShadeY: 5.6, bottomInset: 7.5, bellyLift: 3.0, muzzleDY: 6.0,
               earScale: 1.35, earWide: 0.2, earOuter: 11.5, tailAngleOff: 0,
-              earBand: 1.2, eyelid: 1.0,
-              furAmp: 2.5, furCycles: 24, tailLen: 12.0, tailCurve: [-0.38, -0.48], outlineW: 1.15, tailR0: 11.4, tailTaper: 6.4 },
+              earBand: 1.2, eyelid: 1.0, furTex: 0, bodyFurAmp: 2.1, bodyFurCycles: 26, bodyTex: 0,
+              furAmp: 2.5, furCycles: 24, tailLen: 12.0, tailCurve: [-0.38, -0.32], outlineW: 1.15, tailR0: 11.4, tailTaper: 6.4 },
   };
 
   const BODY = { x: G.cx, y: G.ground + G.bodyY };
@@ -364,6 +364,31 @@
     const bellyRX = FLUFF ? 9.5 : 7.0;
     const bellyRY = FLUFF ? 11.5 : 9.6;
     s += ellipse(BODY.x, BODY.y + (FLUFF ? 4.5 : 3.0), bellyRX, bellyRY, FLUFF ? PAL.creamWarm : PAL.cream);
+    // long interior fur strands: the reference's body is brushed all over in
+    // long arcs. These sit inside the clip so they cannot disturb the
+    // silhouette 鈥?the tuft-size experiment that DID move the outline measured
+    // much worse because the tufts then failed to line up with the reference's.
+    if (FLUFF) {
+      const bOp = GEO_CUR.bodyTex === undefined ? 0 : GEO_CUR.bodyTex;
+      if (bOp > 0) {
+        for (let i = 0; i < 9; i++) {
+          const f = i / 8;
+          const sx = BODY.x - 14 + f * 11;
+          const sy = BODY.y - 10 + f * 3.5;
+          const ln = 11 + ((i * 0.53) % 1) * 6;
+          s += stroke(
+            `M${n(sx)} ${n(sy)} ` +
+            `Q${n(sx - 1.6)} ${n(sy + ln * 0.5)} ${n(sx - 0.6)} ${n(sy + ln)}`,
+            PAL.furDk, 0.9, `opacity="${bOp}"`
+          );
+          s += stroke(
+            `M${n(2 * BODY.x - sx)} ${n(sy)} ` +
+            `Q${n(2 * BODY.x - sx + 1.6)} ${n(sy + ln * 0.5)} ${n(2 * BODY.x - sx + 0.6)} ${n(sy + ln)}`,
+            PAL.furDk, 0.9, `opacity="${bOp}"`
+          );
+        }
+      }
+    }
     // flank stripes 闂?colour-pointed breeds have none
     if (PATTERN !== 'points') {
       for (let i = 0; i < 3; i++) {
@@ -757,6 +782,30 @@
     return s;
   }
 
+  /* Fine fur strokes. Measured against the reference, this flat vector carries
+   * 1.5-3x less high-frequency energy in essentially every region (worst:
+   * 27.6 vs 16.6 around the right ear/cheek) 闁?the reference is painted with a
+   * brush. These strokes are what closes that gap; they are deterministic so
+   * the screenshot harness stays reproducible. */
+  function furStrands(cx, cy, rx, ry, count, colour, w, op, phase) {
+    let out = '';
+    const ph = phase || 0;
+    for (let i = 0; i < count; i++) {
+      const a = (i / count) * Math.PI * 2 + ph;
+      const rr = 0.30 + 0.62 * ((i * 0.618 + ph) % 1);
+      const px = cx + Math.cos(a) * rx * rr;
+      const py = cy + Math.sin(a) * ry * rr;
+      const len = 2.4 + ((i * 0.37 + ph) % 1) * 3.0;
+      const lean = Math.cos(a) * 0.9;
+      out += stroke(
+        `M${n(px)} ${n(py)} ` +
+        `Q${n(px + lean * 0.55)} ${n(py + len * 0.55)} ${n(px + lean)} ${n(py + len)}`,
+        colour, w, `opacity="${op}"`
+      );
+    }
+    return out;
+  }
+
   function buildHead(d) {
     let s = path(d, PAL.fur, true);
     s += `<g clip-path="url(#clip-head)">`;
@@ -780,6 +829,13 @@
       s += ellipse(HEAD.x, HEAD.y + 5.5 - (GEO_CUR.muzzleDY || 0), 12.6, 6.4, 'url(#muzzleWash)');
     } else {
       s += ellipse(HEAD.x, HEAD.y + 5.4, 9.2, 4.4, PAL.cream);
+    }
+    if (FLUFF) {
+      const txOp = GEO_CUR.furTex === undefined ? 0 : GEO_CUR.furTex;
+      if (txOp > 0) {
+        s += furStrands(HEAD.x, HEAD.y - 2, 24, 21, 34, PAL.accentDk, 0.75, txOp, 0.4);
+        s += furStrands(HEAD.x, HEAD.y - 2, 20, 17, 20, PAL.furDk, 0.9, txOp * 0.9, 2.1);
+      }
     }
     s += `</g>`;
 
@@ -981,7 +1037,8 @@
       : headD;
     const bd = FLUFF
       ? furOutline(bodySamples(9), G.cx, 64, 16, 15,
-                   (GEO_CUR.furAmp || 1.85) * 0.85, (GEO_CUR.furCycles || 12) + 2,
+                   GEO_CUR.bodyFurAmp === undefined ? (GEO_CUR.furAmp || 1.85) * 0.85 : GEO_CUR.bodyFurAmp,
+                   GEO_CUR.bodyFurCycles === undefined ? (GEO_CUR.furCycles || 12) + 2 : GEO_CUR.bodyFurCycles,
                    true)   // smooth the ground contact so the base is not sawteeth
       : bodyPath();
 
