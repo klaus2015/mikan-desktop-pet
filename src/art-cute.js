@@ -644,12 +644,16 @@
       }
     }
 
-    // Layer 2: feathered fringe 闂?wide translucent haze under and beside the
-    // cap so it melts into the cream instead of ending on a line. Kept ABOVE
-    // the eye band (the reference's cheeks are light fur with faint tan).
+    // Layer 2: feathered fringe 鈥?a wide translucent haze under and beside the
+    // cap so it melts into the cream instead of ending on a line. In the
+    // reference the tan also wraps AROUND each eye and runs down beside the
+    // muzzle, so those two bands are part of the same wash.
     for (const side of [-1, 1]) {
       s += ellipse(HEAD.x + side * 13, HEAD.y - 9, 6.0, 4.2, PAL.accent, false, 'opacity="0.15"');
       s += ellipse(HEAD.x + side * 11.5, HEAD.y - 5.5, 5.5, 3.6, PAL.accent, false, 'opacity="0.11"');
+      // around and below the eye
+      s += ellipse(HEAD.x + side * 8.6, HEAD.y - 2.6, 6.4, 4.4, PAL.accent, false, 'opacity="0.17"');
+      s += ellipse(HEAD.x + side * 6.8, HEAD.y + 2.2, 4.6, 3.0, PAL.accent, false, 'opacity="0.12"');
     }
 
     // Layer 3: fur strands inside the mask. The reference has clear downward
@@ -666,7 +670,7 @@
     }
 
     // Cream blaze: narrow at the nose bridge, widening toward the crown. The
-    // reference's is NARROW with ragged edges 鈥?a wide straight stripe reads as
+    // reference's is NARROW with ragged edges 閳?a wide straight stripe reads as
     // paint, so it is drawn in two passes (soft halo, then the core).
     s += path(
       `M${x(-1.7)} ${y(-3.5)} ` +
@@ -739,7 +743,7 @@
     }
 
     // muzzle: wide, shallow, its top edge tucked under the eyes. The fluffy
-    // breed's is softer 鈥?a flat white ellipse reads as a pasted-on patch.
+    // breed's is softer 閳?a flat white ellipse reads as a pasted-on patch.
     if (FLUFF) {
       s += ellipse(HEAD.x, HEAD.y + 5.6, 10.4, 5.0, PAL.cream, false, 'opacity="0.55"');
       s += ellipse(HEAD.x, HEAD.y + 5.4, 8.4, 3.9, PAL.cream, false, 'opacity="0.75"');
@@ -811,7 +815,7 @@
         let s2 = '';
         if (big) {
           // The reference eye is an OVAL (wider than tall) with the gold ring
-          // visible all the way round, thicker on the outer side 闁?not a
+          // visible all the way round, thicker on the outer side 闂?not a
           // circle with a crescent sliver of gold.
           const ix = ex - side * 0.32;
           s2 += ellipse(ix, ey + 0.05, 5.05, 4.05, '#E0A850');
