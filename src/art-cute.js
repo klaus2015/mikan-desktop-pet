@@ -1,4 +1,4 @@
-/* Mikan 閳?reference-matched chibi rig.
+﻿/* Mikan 闁?reference-matched chibi rig.
  *
  * Proportions are taken from measurements of shots/image_*.png, normalized by
  * the cat's total height H (ear tip to ground):
@@ -45,7 +45,7 @@
     accentDk:'#C4702C',
   };
 
-  /* Breeds share one skeleton 閳?they differ only in palette, silhouette and
+  /* Breeds share one skeleton 闁?they differ only in palette, silhouette and
    * in how the coat is patterned. `pattern: 'stripes'` draws tabby bars;
    * `'points'` draws a colour mask on the head plus dark ears and tail. */
   const BREEDS = {
@@ -137,7 +137,7 @@
     fluff:  { headRX: 23.2, headRY: 22.2, eyeDX: 7.5, eyeDY: -6.2, headK: 0.62, headKB: 0.82,
               sh: 17.0, hip: 22.0, top: 44.0, haunch: 14.4, haunchR: 7.2,
               haunchShadeX: 6.2, haunchShadeY: 5.6, bottomInset: 4.5,
-              earScale: 1.35, earWide: 3.2, tailAngleOff: 0,
+              earScale: 1.35, earWide: 3.2, earOuter: 10.9, tailAngleOff: 0,
               furAmp: 2.5, furCycles: 24, tailLen: 12.0, tailCurve: [-0.38, -0.48], outlineW: 1.15, tailR0: 7.0, tailTaper: 1.9 },
   };
 
@@ -348,12 +348,12 @@
     let s = path(d, PAL.fur, true);
     s += `<g clip-path="url(#clip-body)">`;
     s += ellipse(BODY.x + 8, BODY.y + 1, 8, 12, PAL.furDk, false, 'opacity="0.16"');
-    // cream belly — wider and taller for the fluffy breed so it reads as a
+    // cream belly 鈥?wider and taller for the fluffy breed so it reads as a
     // big soft chest rather than a small patch
     const bellyRX = FLUFF ? 9.5 : 7.0;
     const bellyRY = FLUFF ? 11.5 : 9.6;
     s += ellipse(BODY.x, BODY.y + (FLUFF ? 4.5 : 3.0), bellyRX, bellyRY, PAL.cream);
-    // flank stripes — colour-pointed breeds have none
+    // flank stripes 鈥?colour-pointed breeds have none
     if (PATTERN !== 'points') {
       for (let i = 0; i < 3; i++) {
         const y = 55 + i * 5.2;
@@ -479,7 +479,7 @@
   // --- head surface sampling -------------------------------------------------
   // The head's top corners are a cubic; solve it for the point at a given y so
   // the ear anchors land exactly on the silhouette (that is what removes the
-  // seam 閳?the ear's stroke starts on the outline, not inside the fur).
+  // seam 闁?the ear's stroke starts on the outline, not inside the fur).
   function headCornerPoint(side, t) {
     const k = 0.60;
     const P0 = { x: HEAD.x, y: HEAD.y - HEAD_RY };
@@ -510,7 +510,7 @@
     // the long-haired breed has noticeably bigger, wider-set ears
     const es = GEO_CUR.earScale || 1;
     const ew = GEO_CUR.earWide || 0;
-    const outer = headSurfaceAt(side, HEAD.y - 10.9 * es);
+    const outer = headSurfaceAt(side, HEAD.y - (GEO_CUR.earOuter === undefined ? 10.9 : GEO_CUR.earOuter) * es);
     const inner = headSurfaceAt(side, HEAD.y - 16.1 * es);
     const tip = {
       x: HEAD.x + side * (12.6 * es + ew),
@@ -520,7 +520,7 @@
   }
 
   // Both edges are arcs (quadratics) and the apex is rounded off with a short
-  // fillet 閳?the reference's ears are soft-tipped, not spikes.
+  // fillet 闁?the reference's ears are soft-tipped, not spikes.
   function earEdges(side, shrink) {
     const g = earGeom(side);
     const s = shrink || 1;
@@ -585,7 +585,7 @@
 
   function buildEar(side) {
     // The reference ear is mostly CREAM with a dark V along the outer edge and
-    // a pink pocket inside — a solid dark triangle reads as a devil horn.
+    // a pink pocket inside 鈥?a solid dark triangle reads as a devil horn.
     const outer = PATTERN === 'points' ? PAL.fur : PAL.fur;
     let s = `<path d="${earFillPath(side)}" fill="${outer}"/>`;
     if (PATTERN === 'points') {
@@ -593,7 +593,7 @@
       // with cream so only a thin rim stays brown (no Z, keep it open)
       s += `<path d="${earOutline(side)}" fill="none" stroke="${PAL.earEdge || PAL.accent}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>`;
       s += `<path d="${earInnerPath(side, 0.80)}" fill="${PAL.fur}"/>`;
-      s += `<path d="${earInnerPath(side, 0.64)}" fill="${PAL.earIn}"/>`;
+      s += `<path d="${earInnerPath(side, 0.74)}" fill="${PAL.earIn}"/>`;
     } else {
       s += `<path d="${earInnerPath(side)}" fill="${PAL.earIn}"/>`;
     }
@@ -602,14 +602,14 @@
   }
 
   /* Colour-point mask: soft, feathered tan that melts into the cream fur.
-   * The reference has NO hard edge — the colour fades gradually, especially
+   * The reference has NO hard edge 鈥?the colour fades gradually, especially
    * around the eyes and cheeks. Built from overlapping translucent layers. */
   function buildMask() {
     const x = (dx) => n(HEAD.x + dx);
     const y = (dy) => n(HEAD.y + dy);
     let s = `<g clip-path="url(#clip-head)">`;
 
-    // Layer 1: the core mask. The reference crown is only ~13% dark — this is
+    // Layer 1: the core mask. The reference crown is only ~13% dark 鈥?this is
     // a faint tan wash, not a cap. Anything stronger reads as a helmet.
     s += path(
       `M${x(-14)} ${y(-10)} ` +
@@ -632,7 +632,7 @@
       }
     }
 
-    // Layer 2: feathered fringe — wide translucent haze under and beside the
+    // Layer 2: feathered fringe 鈥?wide translucent haze under and beside the
     // cap so it melts into the cream instead of ending on a line. Kept ABOVE
     // the eye band (the reference's cheeks are light fur with faint tan).
     for (const side of [-1, 1]) {
@@ -662,7 +662,7 @@
     );
     // soften the blaze top
     s += ellipse(HEAD.x, HEAD.y - 17, 4.5, 2.0, PAL.fur, false, 'opacity="0.6"');
-    // and a broad cream haze over the temples — the reference's outer head is
+    // and a broad cream haze over the temples 鈥?the reference's outer head is
     // mostly light fur with just hints of tan, not a solid cap
     for (const side of [-1, 1]) {
       s += ellipse(HEAD.x + side * 16, HEAD.y - 10, 6.5, 7.5, PAL.fur, false, 'opacity="0.30"');
@@ -673,7 +673,7 @@
     return s;
   }
 
-  // Forehead: five stripes 閳?one in the middle, two on each side. The outer
+  // Forehead: five stripes 闁?one in the middle, two on each side. The outer
   // pair sits lower, shorter and leans harder, exactly like the reference.
   // Drawn after the ears (their fill skirt extends into the skull) but still
   // clipped to the head.
@@ -726,7 +726,7 @@
     s += path(`M${n(nx - 1.5)} ${n(ny - 0.7)} Q${n(nx)} ${n(ny - 1.35)} ${n(nx + 1.5)} ${n(ny - 0.7)} Q${n(nx + 0.6)} ${n(ny + 1.2)} ${n(nx)} ${n(ny + 1.3)} Q${n(nx - 0.6)} ${n(ny + 1.2)} ${n(nx - 1.5)} ${n(ny - 0.7)} Z`, PAL.nose, false);
 
     // mouth: closed "w" plus an open-mouth group the rig scales for yawns.
-    // The opening is a wedge 閳?wide at the lip line, narrowing to the chin 閳?
+    // The opening is a wedge 闁?wide at the lip line, narrowing to the chin 闁?
     // which reads as a yawn; a plain ellipse reads as a surprised "O".
     s += `<g id="mouthShut">`;
     s += stroke(`M${n(nx)} ${n(ny + 1.3)} L${n(nx)} ${n(ny + 2.1)}`, PAL.stripeDk, 0.65, 'opacity="0.8"');
