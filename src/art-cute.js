@@ -113,6 +113,7 @@
     TAIL_OFFSET = 30 + (GEO_CUR.tailAngleOff || 0);
     TAIL_CURVE_CUR = GEO_CUR.tailCurve || [-0.28, -0.34];
     TAIL_LEN_CUR = GEO_CUR.tailLen || 10.5;
+    TAIL_Y_OFF = GEO_CUR.tailYOff || 0;
     checkFrozenGEO();
   }
 
@@ -263,11 +264,11 @@
               sh: 9.4, hip: 15.4, top: 52.5, haunch: 13.0, haunchR: 6.6,
               haunchShadeX: 4.6, haunchShadeY: 4.3 },
     fluff:  { headRX: 23.2, pawX: 7.0, pawRX: 5.4, pawRY: 3.5, headRY: 22.2, eyeDX: 8.6, eyeDY: -6.7, headK: 0.62, headKB: 0.82,
-              sh: 17.0, hip: 23.0, top: 48.5, haunch: 15.4, haunchR: 7.2,
+              sh: 17.0, hip: 21.5, top: 48.5, haunch: 14.4, haunchR: 7.2,
               haunchShadeX: 6.2, haunchShadeY: 5.6, bottomInset: 7.5, bellyLift: 1.5, muzzleDY: 6.0,
-              earScale: 1.35, earWide: 0.2, earOuter: 11.5, tailAngleOff: 0,
-              earBand: 1.2, eyelid: 1.0, furTex: 0, bodyFurAmp: 3.9, bodyFurCycles: 16, bodyFurPhase: 0, tuftDroop: 0.6, tuftRise: 0.40, tuftFall: 0.18, tuftVar: 0.45, maskSlant: 35, tracedBody: TRACED_BODY, tracedHead: TRACED_HEAD, tailOverlap: 5, fringe: 0, bodyTex: 0,
-              furAmp: 3.4, furCycles: 18, tailLen: 12.0, tailCurve: [-0.38, -0.32], outlineW: 1.15, tailR0: 10.4, tailTaper: 5.4, tailRoot: 0.50 },
+              earScale: 1.35, earWide: 0.2, earOuter: 11.5, tailAngleOff: -8,
+              earBand: 1.2, eyelid: 1.0, tailYOff: 6.8, furTex: 0, bodyFurAmp: 3.9, bodyFurCycles: 16, bodyFurPhase: 0, tuftDroop: 0.6, tuftRise: 0.40, tuftFall: 0.18, tuftVar: 0.45, maskSlant: 35, tracedBody: TRACED_BODY, tracedHead: TRACED_HEAD, tailOverlap: 5, fringe: 0, bodyTex: 0,
+              furAmp: 3.4, furCycles: 18, tailLen: 14.2, tailCurve: [-0.38, -0.32], outlineW: 1.15, tailR0: 10.4, tailTaper: 5.4, tailRoot: 0.50 },
   };
 
   const BODY = { x: G.cx, y: G.ground + G.bodyY };
@@ -280,6 +281,7 @@
   let TAIL_OFFSET = 30;
   let TAIL_CURVE_CUR = [-0.28, -0.34];
   let TAIL_LEN_CUR = 10.5;
+  let TAIL_Y_OFF = 0;
   const BASE_SCALE = 0.72;
   const HEAD_SCREEN = { x: G.cx, y: G.ground + (HEAD.y - G.ground) * BASE_SCALE };
 
@@ -1395,6 +1397,7 @@
     get TAIL_LEN() { return TAIL_LEN_CUR; },
     get TAIL_CURVE() { return TAIL_CURVE_CUR; },
     get TAIL_ANGLE_OFFSET() { return TAIL_OFFSET; },
+  get TAIL_Y_OFF() { return TAIL_Y_OFF; },
 
     G,
     BODY,

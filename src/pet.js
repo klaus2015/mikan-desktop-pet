@@ -298,7 +298,7 @@
     const p = this.pose;
     const g = G;
     const rootX = g.cx + g.tailX;
-    const rootY = g.ground + g.tailY;
+    const rootY = g.ground + g.tailY + (A.TAIL_Y_OFF || 0);
 
     const a0 = ((p.tailAngle + (A.TAIL_ANGLE_OFFSET || 0)) * Math.PI) / 180;
     const wag = Math.sin(this.tailPhase + this.idlePhase) * p.tailWag;
