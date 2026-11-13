@@ -261,7 +261,6 @@
 
     brain.update(dt);
     pet.update(dt);
-
     // overheat effects
     if (brain.state === 'overheat') {
       if (Math.random() < dt * 16) pet.steam();
