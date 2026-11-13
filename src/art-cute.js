@@ -264,10 +264,10 @@
               sh: 9.4, hip: 15.4, top: 52.5, haunch: 13.0, haunchR: 6.6,
               haunchShadeX: 4.6, haunchShadeY: 4.3 },
     fluff:  { headRX: 23.2, pawX: 7.0, pawRX: 5.4, pawRY: 3.5, headRY: 22.2, eyeDX: 8.6, eyeDY: -6.7, headK: 0.62, headKB: 0.82,
-              sh: 17.0, hip: 21.5, top: 48.5, haunch: 14.4, haunchR: 7.2,
+              sh: 17.0, hip: 23.6, top: 48.5, haunch: 15.4, haunchR: 7.2,
               haunchShadeX: 6.2, haunchShadeY: 5.6, bottomInset: 7.5, bellyLift: 1.5, muzzleDY: 6.0,
               earScale: 1.35, earWide: 0.2, earOuter: 11.5, tailAngleOff: -8,
-              earBand: 1.2, eyelid: 1.0, tailYOff: 6.8, furTex: 0, bodyFurAmp: 3.9, bodyFurCycles: 16, bodyFurPhase: 0, tuftDroop: 0.6, tuftRise: 0.40, tuftFall: 0.18, tuftVar: 0.45, maskSlant: 35, tracedBody: TRACED_BODY, tracedHead: TRACED_HEAD, tailOverlap: 5, fringe: 0, bodyTex: 0,
+              earBand: 1.2, eyelid: 1.0, tailYOff: 6.8, earSkirtFlare: 3.2, earPatchW: 5.5, earPatchH: 13, furTex: 0, bodyFurAmp: 3.9, bodyFurCycles: 16, bodyFurPhase: 0, tuftDroop: 0.6, tuftRise: 0.40, tuftFall: 0.18, tuftVar: 0.45, maskSlant: 35, tracedBody: TRACED_BODY, tracedHead: TRACED_HEAD, tailOverlap: 5, fringe: 0, bodyTex: 0,
               furAmp: 3.4, furCycles: 18, tailLen: 14.2, tailCurve: [-0.38, -0.32], outlineW: 1.15, tailR0: 10.4, tailTaper: 5.4, tailRoot: 0.50 },
   };
 
@@ -795,8 +795,20 @@
 
   function earFillPath(side) {
     const { o, i } = earEdges(side);
-    const deep = 9;
-    return `${earOutline(side)} L${n(i.x)} ${n(i.y + deep)} L${n(o.x)} ${n(o.y + deep)} Z`;
+    // The skirt runs down into the skull to hide the head's own outline where
+    // the ear sits. It was straight-sided, and rotating the ear slid it off the
+    // head's outline, which then showed as a SECOND thin line beside the ear's
+    // rim. Flaring both bottom corners away from the ear covers the whole range
+    // of ear rotation instead of exactly the neutral pose.
+    // The furred breed needs the deeper, flared skirt to hide the head's outline
+    // as the ear moves; the tabby's ear art was tuned against the plain skirt,
+    // so it keeps it.
+    const deep = FLUFF ? 11 : 9;
+    const flare = !FLUFF ? 0
+      : (GEO_CUR.earSkirtFlare === undefined ? 3.2 : GEO_CUR.earSkirtFlare);
+    const iOut = i.x + (i.x >= o.x ? flare : -flare);
+    const oOut = o.x + (o.x >= i.x ? flare : -flare);
+    return `${earOutline(side)} L${n(iOut)} ${n(i.y + deep)} L${n(oOut)} ${n(o.y + deep)} Z`;
   }
 
   function earEdgePath(side) {
@@ -810,7 +822,13 @@
    * offset inward by `w`. */
   function earOuterBand(side, w) {
     const { o, c1, a } = earEdges(side);
-    const sh = (p) => ({ x: p.x - side * w, y: p.y + w * 0.45 });
+    // Offsetting the endpoints and the control point by one vector only
+    // approximates a true inset: on the tight bend near the ear's tip the band
+    // crossed back OUTSIDE the outline and showed as a second, thinner line
+    // beside the rim. The band is clipped to the ear instead of inset further,
+    // which fixes the overshoot without thinning the ear's dark outer edge.
+    const m = w;
+    const sh = (p) => ({ x: p.x - side * m, y: p.y + m * 0.45 });
     const a2 = sh(a), c12 = sh(c1), o2 = sh(o);
     return `M${n(o.x)} ${n(o.y)} ` +
       `Q${n(c1.x)} ${n(c1.y)} ${n(a.x)} ${n(a.y)} ` +
@@ -844,7 +862,7 @@
       s += `<path d="${earInnerPath(side, 0.78)}" fill="${PAL.earIn}"/>`;
       // extra weight on the OUTER edge only, where the reference is darkest
       const bw = GEO_CUR.earBand === undefined ? 0 : GEO_CUR.earBand;
-      if (bw > 0) s += `<path d="${earOuterBand(side, bw)}" fill="${PAL.earEdge || PAL.accent}"/>`;
+      if (bw > 0) s += `<g clip-path="url(#clip-ear-${side > 0 ? 'r' : 'l'})"><path d="${earOuterBand(side, bw)}" fill="${PAL.earEdge || PAL.accent}"/></g>`;
     } else {
       s += `<path d="${earInnerPath(side)}" fill="${PAL.earIn}"/>`;
     }
@@ -1042,8 +1060,49 @@
     return out;
   }
 
+  /* Opaque patch under each ear's base.
+   *
+   * The ear's own fill skirt rotates with the ear, so as soon as the ear flicks
+   * it slides off the head's outline and the outline shows through as a SECOND
+   * line beside the ear's rim - cream on cream, which reads as a stray stroke.
+   * This patch is part of the head group instead, so it stays put and keeps the
+   * head's outline hidden across the ear's whole range of movement. */
+  function buildEarBasePatch(side) {
+    const { o, i } = earEdges(side);
+    const mw = GEO_CUR.earPatchW === undefined ? 5.5 : GEO_CUR.earPatchW;
+    const mh = GEO_CUR.earPatchH === undefined ? 13 : GEO_CUR.earPatchH;
+    const cx = (o.x + i.x) / 2;
+    const cy = Math.max(o.y, i.y);
+    const spread = Math.abs(o.x - i.x) / 2 + mw;
+    return `<path d="M${n(cx - spread)} ${n(cy - mh * 0.45)} ` +
+      `Q${n(cx)} ${n(cy - mh * 0.75)} ${n(cx + spread)} ${n(cy - mh * 0.45)} ` +
+      `Q${n(cx + spread * 0.9)} ${n(cy + mh * 0.75)} ${n(cx)} ${n(cy + mh)} ` +
+      `Q${n(cx - spread * 0.9)} ${n(cy + mh * 0.75)} ${n(cx - spread)} ${n(cy - mh * 0.45)} Z" ` +
+      `fill="${PAL.fur}"/>`;
+  }
+
+  /* Black blob covering the head's outline under one ear's base. */
+  function earNotch(side) {
+    const { o, i } = earEdges(side);
+    const cx = (o.x + i.x) / 2;
+    const cy = Math.max(o.y, i.y);
+    const spread = Math.abs(o.x - i.x) / 2 + (GEO_CUR.earNotchW || 1.6);
+    const depth = GEO_CUR.earNotchH || 2.8;
+    return `<ellipse cx="${n(cx)}" cy="${n(cy + depth * 0.15)}" rx="${n(spread)}" ry="${n(depth)}" fill="black"/>`;
+  }
+
   function buildHead(d) {
-    let s = path(d, PAL.fur, true);
+    // The tabby keeps the plain stroked path; only the furred breed splits
+    // the fill from a notched outline, and its mask is defined only there.
+    let s = FLUFF ? path(d, PAL.fur, false) : path(d, PAL.fur, true);
+
+    // The ear sits ON the head's outline and the reference has no line running
+    // underneath it - the ear's own rim IS the boundary. Drawing the head's
+    // outline straight through made a SECOND line appear as soon as the ear
+    // flicked and slid off it, which read as a double outline. The notch mask
+    // hides the head's outline under each ear's base instead of painting over
+    // it, so nothing brightened and no gap appeared elsewhere.
+    if (FLUFF) s += `<g mask="url(#mask-earnotch)"><path d="${d}" fill="none" stroke="${PAL.outline}" stroke-width="${GEO_CUR.outlineW === undefined ? 0.8 : GEO_CUR.outlineW}" stroke-linejoin="round"/></g>`;
     s += `<g clip-path="url(#clip-head)">`;
     s += ellipse(HEAD.x - 4, HEAD.y - 9.5, 10, 3.0, PAL.white, false, 'opacity="0.12"');
     s += ellipse(HEAD.x + 9, HEAD.y + 1, 8, 10, PAL.furDk, false, 'opacity="0.16"');
@@ -1289,6 +1348,11 @@
     defs.innerHTML =
       `<clipPath id="clip-head"><path d="${clipHeadD}"/></clipPath>` +
       `<clipPath id="clip-body"><path d="${bd}"/></clipPath>` +
+      (FLUFF ? `<mask id="mask-earnotch" maskUnits="userSpaceOnUse" x="0" y="0" width="90" height="90"><rect x="0" y="0" width="90" height="90" fill="white"/>${[-1, 1].map((sd) => earNotch(sd)).join('')}</mask>` : ``) +
+      (FLUFF
+        ? `<clipPath id="clip-ear-l"><path d="${earOutline(-1)}"/></clipPath>` +
+          `<clipPath id="clip-ear-r"><path d="${earOutline(1)}"/></clipPath>`
+        : ``) +
       // Soft muzzle wash. Stacked translucent ellipses leave visible concentric
       // rings; a radial gradient fades out with no edge at all.
       (FLUFF
@@ -1349,7 +1413,7 @@
       // fanned out and jittered so the strands do not read as a comb
       const jx = Math.sin(i * 2.399 + 0.4) * 1.1;
       const jl = Math.abs(Math.sin(i * 5.113 + 1.3)) * 1.9;
-      const bx = G.cx + 21.8 - f * 5.0 + jx;
+      const bx = G.cx + (GEO_CUR.hip || 23) - 1.6 - f * 5.0 + jx;
       const by = 55.5 + f * 19.0 + ((i * 0.53) % 1) * 1.4;
       const len = 6.2 - f * 1.2 + jl;
       const wid = 1.05 - f * 0.2;
