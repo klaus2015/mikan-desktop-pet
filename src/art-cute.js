@@ -134,7 +134,7 @@
    * hand-placed stripes/mask/muzzle are authored against HEAD_RX/HEAD_RY and
    * were retuned for the fluffier head. */
   const GEO = {
-    smooth: { headRX: 21.0, eyeDX: 7.5, eyeDY: -6.8, headRY: 17.5, headK: 0.60, headKB: 0.66,
+    smooth: { headRX: 21.0, eyeDX: 6.8, eyeDY: -1.0, headRY: 17.5, headK: 0.60, headKB: 0.66,
               sh: 9.4, hip: 15.4, top: 52.5, haunch: 13.0, haunchR: 6.6,
               haunchShadeX: 4.6, haunchShadeY: 4.3 },
     fluff:  { headRX: 23.2, pawX: 7.0, pawRX: 5.4, pawRY: 3.5, headRY: 22.2, eyeDX: 8.6, eyeDY: -6.7, headK: 0.62, headKB: 0.82,
