@@ -139,7 +139,7 @@
               haunchShadeX: 4.6, haunchShadeY: 4.3 },
     fluff:  { headRX: 23.2, pawX: 7.0, pawRX: 5.4, pawRY: 3.5, headRY: 22.2, eyeDX: 8.6, eyeDY: -6.7, headK: 0.62, headKB: 0.82,
               sh: 17.0, hip: 23.0, top: 48.5, haunch: 15.4, haunchR: 7.2,
-              haunchShadeX: 6.2, haunchShadeY: 5.6, bottomInset: 7.5, bellyLift: 3.0, muzzleDY: 6.0,
+              haunchShadeX: 6.2, haunchShadeY: 5.6, bottomInset: 7.5, bellyLift: 1.5, muzzleDY: 6.0,
               earScale: 1.35, earWide: 0.2, earOuter: 11.5, tailAngleOff: 0,
               earBand: 1.2, eyelid: 1.0, furTex: 0, bodyFurAmp: 2.1, bodyFurCycles: 26, bodyTex: 0,
               furAmp: 2.5, furCycles: 24, tailLen: 12.0, tailCurve: [-0.38, -0.32], outlineW: 1.15, tailR0: 11.4, tailTaper: 6.4 },
