@@ -1,4 +1,4 @@
-﻿/* Mikan 闁?reference-matched chibi rig.
+﻿/* Mikan 闂?reference-matched chibi rig.
  *
  * Proportions are taken from measurements of shots/image_*.png, normalized by
  * the cat's total height H (ear tip to ground):
@@ -45,7 +45,7 @@
     accentDk:'#C4702C',
   };
 
-  /* Breeds share one skeleton 闁?they differ only in palette, silhouette and
+  /* Breeds share one skeleton 闂?they differ only in palette, silhouette and
    * in how the coat is patterned. `pattern: 'stripes'` draws tabby bars;
    * `'points'` draws a colour mask on the head plus dark ears and tail. */
   const BREEDS = {
@@ -134,9 +134,9 @@
     smooth: { headRX: 21.0, eyeDX: 6.8, eyeDY: -1.0, headRY: 17.5, headK: 0.60, headKB: 0.66,
               sh: 9.4, hip: 15.4, top: 52.5, haunch: 13.0, haunchR: 6.6,
               haunchShadeX: 4.6, haunchShadeY: 4.3 },
-    fluff:  { headRX: 23.2, headRY: 22.2, eyeDX: 7.5, eyeDY: -6.2, headK: 0.62, headKB: 0.82,
+    fluff:  { headRX: 23.2, pawX: 7.0, pawRX: 5.4, pawRY: 3.5, headRY: 22.2, eyeDX: 7.5, eyeDY: -6.2, headK: 0.62, headKB: 0.82,
               sh: 17.0, hip: 23.0, top: 44.0, haunch: 15.4, haunchR: 7.2,
-              haunchShadeX: 6.2, haunchShadeY: 5.6, bottomInset: 4.5,
+              haunchShadeX: 6.2, haunchShadeY: 5.6, bottomInset: 7.5, bellyLift: 3.0,
               earScale: 1.35, earWide: 3.2, earOuter: 10.9, tailAngleOff: 0,
               furAmp: 2.5, furCycles: 24, tailLen: 12.0, tailCurve: [-0.38, -0.48], outlineW: 1.15, tailR0: 7.0, tailTaper: 1.9 },
   };
@@ -185,11 +185,16 @@
     const top = GEO_CUR.top;
     const ground = 79;
     const bIn = GEO_CUR.bottomInset === undefined ? 7.2 : GEO_CUR.bottomInset;
+    const lift = GEO_CUR.bellyLift === undefined ? 0 : GEO_CUR.bellyLift;
+    const inner = hip - bIn;
     const segs = [
       [[x - sh, top + 6], [x - sh, top + 1], [x - sh + 3, top], [x, top]],
       [[x, top], [x + sh - 3, top], [x + sh, top + 1], [x + sh, top + 6]],
       [[x + sh, top + 6], [x + sh + 4, top + 14], [x + hip + 2, top + 20], [x + hip, ground - 8]],
       [[x + hip, ground - 8], [x + hip, ground - 2], [x + hip - 5, ground], [x + hip - bIn, ground]],
+      // belly arc between the paws (matches bodyPath's Q, otherwise the fluffy
+      // silhouette keeps a ruler-straight underside)
+      [[x + inner, ground], [x + inner * 0.42, ground - lift], [x - inner * 0.42, ground - lift], [x - inner, ground]],
       [[x - hip + bIn, ground], [x - hip + 5, ground], [x - hip, ground - 2], [x - hip, ground - 8]],
       [[x - hip, ground - 8], [x - hip - 2, top + 20], [x - sh - 4, top + 14], [x - sh, top + 6]],
     ];
@@ -338,7 +343,9 @@
       `C${n(bx + sh - 3)} ${n(top)} ${n(bx + sh)} ${n(top + 1)} ${n(bx + sh)} ${n(top + 6)} ` +
       `C${n(bx + sh + 4)} ${n(top + 14)} ${n(bx + hip + 2)} ${n(top + 20)} ${n(bx + hip)} ${n(ground - 8)} ` +
       `C${n(bx + hip)} ${n(ground - 2)} ${n(bx + hip - 5)} ${n(ground)} ${n(bx + hip - bIn)} ${n(ground)} ` +
-      `L${n(bx - hip + bIn)} ${n(ground)} ` +
+      // curved underside: the fur drapes between the paws instead of ending on
+      // a flat ruler-straight line
+      `Q${n(bx)} ${n(ground - (GEO_CUR.bellyLift === undefined ? 0 : GEO_CUR.bellyLift))} ${n(bx - hip + bIn)} ${n(ground)} ` +
       `C${n(bx - hip + 5)} ${n(ground)} ${n(bx - hip)} ${n(ground - 2)} ${n(bx - hip)} ${n(ground - 8)} ` +
       `C${n(bx - hip - 2)} ${n(top + 20)} ${n(bx - sh - 4)} ${n(top + 14)} ${n(bx - sh)} ${n(top + 6)} Z`
     );
@@ -348,12 +355,12 @@
     let s = path(d, PAL.fur, true);
     s += `<g clip-path="url(#clip-body)">`;
     s += ellipse(BODY.x + 8, BODY.y + 1, 8, 12, PAL.furDk, false, 'opacity="0.16"');
-    // cream belly 鈥?wider and taller for the fluffy breed so it reads as a
+    // cream belly 闁?wider and taller for the fluffy breed so it reads as a
     // big soft chest rather than a small patch
     const bellyRX = FLUFF ? 9.5 : 7.0;
     const bellyRY = FLUFF ? 11.5 : 9.6;
     s += ellipse(BODY.x, BODY.y + (FLUFF ? 4.5 : 3.0), bellyRX, bellyRY, PAL.cream);
-    // flank stripes 鈥?colour-pointed breeds have none
+    // flank stripes 闁?colour-pointed breeds have none
     if (PATTERN !== 'points') {
       for (let i = 0; i < 3; i++) {
         const y = 55 + i * 5.2;
@@ -468,18 +475,23 @@
   }
 
   function buildPaw(side) {
-    const cx = BODY.x + side * G.pawX;
-    const cy = G.ground - 2.4;
-    let s = ellipse(cx, cy, 4.3, 2.9, PAL.cream, true);
-    s += stroke(`M${n(cx - 1.1)} ${n(cy + 0.1)} L${n(cx - 1.1)} ${n(cy + 1.5)}`, PAL.creamDk, 0.65);
-    s += stroke(`M${n(cx + 1.1)} ${n(cy + 0.1)} L${n(cx + 1.1)} ${n(cy + 1.5)}`, PAL.creamDk, 0.65);
+    // the reference's front paws are big rounded pads, not small white eggs
+    const pdx = GEO_CUR.pawX === undefined ? G.pawX : GEO_CUR.pawX;
+    const prx = GEO_CUR.pawRX || 4.3;
+    const pry = GEO_CUR.pawRY || 2.9;
+    const cx = BODY.x + side * pdx;
+    const cy = G.ground - pry * 0.62;
+    let s = ellipse(cx, cy, prx, pry, PAL.cream, true);
+    const toe = prx * 0.26;
+    s += stroke(`M${n(cx - toe)} ${n(cy + 0.1)} L${n(cx - toe)} ${n(cy + pry * 0.5)}`, PAL.creamDk, 0.65);
+    s += stroke(`M${n(cx + toe)} ${n(cy + 0.1)} L${n(cx + toe)} ${n(cy + pry * 0.5)}`, PAL.creamDk, 0.65);
     return s;
   }
 
   // --- head surface sampling -------------------------------------------------
   // The head's top corners are a cubic; solve it for the point at a given y so
   // the ear anchors land exactly on the silhouette (that is what removes the
-  // seam 闁?the ear's stroke starts on the outline, not inside the fur).
+  // seam 闂?the ear's stroke starts on the outline, not inside the fur).
   function headCornerPoint(side, t) {
     const k = 0.60;
     const P0 = { x: HEAD.x, y: HEAD.y - HEAD_RY };
@@ -520,7 +532,7 @@
   }
 
   // Both edges are arcs (quadratics) and the apex is rounded off with a short
-  // fillet 闁?the reference's ears are soft-tipped, not spikes.
+  // fillet 闂?the reference's ears are soft-tipped, not spikes.
   function earEdges(side, shrink) {
     const g = earGeom(side);
     const s = shrink || 1;
@@ -585,7 +597,7 @@
 
   function buildEar(side) {
     // The reference ear is mostly CREAM with a dark V along the outer edge and
-    // a pink pocket inside 鈥?a solid dark triangle reads as a devil horn.
+    // a pink pocket inside 闁?a solid dark triangle reads as a devil horn.
     const outer = PATTERN === 'points' ? PAL.fur : PAL.fur;
     let s = `<path d="${earFillPath(side)}" fill="${outer}"/>`;
     if (PATTERN === 'points') {
@@ -602,14 +614,14 @@
   }
 
   /* Colour-point mask: soft, feathered tan that melts into the cream fur.
-   * The reference has NO hard edge 鈥?the colour fades gradually, especially
+   * The reference has NO hard edge 闁?the colour fades gradually, especially
    * around the eyes and cheeks. Built from overlapping translucent layers. */
   function buildMask() {
     const x = (dx) => n(HEAD.x + dx);
     const y = (dy) => n(HEAD.y + dy);
     let s = `<g clip-path="url(#clip-head)">`;
 
-    // Layer 1: the core mask. The reference crown is only ~13% dark 鈥?this is
+    // Layer 1: the core mask. The reference crown is only ~13% dark 闁?this is
     // a faint tan wash, not a cap. Anything stronger reads as a helmet.
     s += path(
       `M${x(-14)} ${y(-10)} ` +
@@ -632,7 +644,7 @@
       }
     }
 
-    // Layer 2: feathered fringe 鈥?wide translucent haze under and beside the
+    // Layer 2: feathered fringe 闁?wide translucent haze under and beside the
     // cap so it melts into the cream instead of ending on a line. Kept ABOVE
     // the eye band (the reference's cheeks are light fur with faint tan).
     for (const side of [-1, 1]) {
@@ -662,7 +674,7 @@
     );
     // soften the blaze top
     s += ellipse(HEAD.x, HEAD.y - 17, 4.5, 2.0, PAL.fur, false, 'opacity="0.6"');
-    // and a broad cream haze over the temples 鈥?the reference's outer head is
+    // and a broad cream haze over the temples 闁?the reference's outer head is
     // mostly light fur with just hints of tan, not a solid cap
     for (const side of [-1, 1]) {
       s += ellipse(HEAD.x + side * 16, HEAD.y - 10, 6.5, 7.5, PAL.fur, false, 'opacity="0.30"');
@@ -673,7 +685,7 @@
     return s;
   }
 
-  // Forehead: five stripes 闁?one in the middle, two on each side. The outer
+  // Forehead: five stripes 闂?one in the middle, two on each side. The outer
   // pair sits lower, shorter and leans harder, exactly like the reference.
   // Drawn after the ears (their fill skirt extends into the skull) but still
   // clipped to the head.
@@ -726,7 +738,7 @@
     s += path(`M${n(nx - 1.5)} ${n(ny - 0.7)} Q${n(nx)} ${n(ny - 1.35)} ${n(nx + 1.5)} ${n(ny - 0.7)} Q${n(nx + 0.6)} ${n(ny + 1.2)} ${n(nx)} ${n(ny + 1.3)} Q${n(nx - 0.6)} ${n(ny + 1.2)} ${n(nx - 1.5)} ${n(ny - 0.7)} Z`, PAL.nose, false);
 
     // mouth: closed "w" plus an open-mouth group the rig scales for yawns.
-    // The opening is a wedge 闁?wide at the lip line, narrowing to the chin 闁?
+    // The opening is a wedge 闂?wide at the lip line, narrowing to the chin 闂?
     // which reads as a yawn; a plain ellipse reads as a surprised "O".
     s += `<g id="mouthShut">`;
     s += stroke(`M${n(nx)} ${n(ny + 1.3)} L${n(nx)} ${n(ny + 2.1)}`, PAL.stripeDk, 0.65, 'opacity="0.8"');
@@ -781,13 +793,16 @@
         const big = FLUFF;
         let s2 = '';
         if (big) {
-          const ix = ex - side * 0.7;   // ring shifts toward the muzzle
-          s2 += ellipse(ix, ey + 0.1, 4.15, 4.25, '#E0A850');
-          s2 += ellipse(ex + side * 0.55, ey, 4.05, 4.15, '#3C2418');
+          // The reference eye is an OVAL (wider than tall) with the gold ring
+          // visible all the way round, thicker on the outer side 閳?not a
+          // circle with a crescent sliver of gold.
+          const ix = ex - side * 0.32;
+          s2 += ellipse(ix, ey + 0.05, 5.05, 4.05, '#E0A850');
+          s2 += ellipse(ex + side * 0.42, ey, 4.7, 3.75, '#3C2418');
           s2 += `<g id="pupil${id}">`;
-          s2 += ellipse(ex, ey + 0.1, 3.2, 2.9, '#241408');
-          s2 += ellipse(ex - 1.1, ey - 1.2, 1.4, 1.1, PAL.white);
-          s2 += ellipse(ex + 1.2, ey + 1.1, 0.65, 0.5, PAL.white, false, 'opacity="0.92"');
+          s2 += ellipse(ex, ey + 0.1, 3.05, 2.45, '#241408');
+          s2 += ellipse(ex - 1.25, ey - 1.15, 1.45, 1.05, PAL.white);
+          s2 += ellipse(ex + 1.35, ey + 1.0, 0.7, 0.5, PAL.white, false, 'opacity="0.92"');
           s2 += `</g>`;
           s += s2;
         } else {
