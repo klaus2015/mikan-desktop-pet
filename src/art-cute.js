@@ -135,7 +135,7 @@
               sh: 9.4, hip: 15.4, top: 52.5, haunch: 13.0, haunchR: 6.6,
               haunchShadeX: 4.6, haunchShadeY: 4.3 },
     fluff:  { headRX: 23.2, headRY: 22.2, eyeDX: 7.5, eyeDY: -6.2, headK: 0.62, headKB: 0.82,
-              sh: 17.0, hip: 22.0, top: 44.0, haunch: 14.4, haunchR: 7.2,
+              sh: 17.0, hip: 23.0, top: 44.0, haunch: 15.4, haunchR: 7.2,
               haunchShadeX: 6.2, haunchShadeY: 5.6, bottomInset: 4.5,
               earScale: 1.35, earWide: 3.2, earOuter: 10.9, tailAngleOff: 0,
               furAmp: 2.5, furCycles: 24, tailLen: 12.0, tailCurve: [-0.38, -0.48], outlineW: 1.15, tailR0: 7.0, tailTaper: 1.9 },
@@ -418,7 +418,7 @@
   function buildRuff() {
     const cx = HEAD.x;
     const topY = HEAD.y + 11.5;
-    const w = 13.5;
+    const w = 17.5;
     // scalloped bottom edge: alternating bumps read as fur tufts
     let d = `M${n(cx - w)} ${n(topY)} `;
     const bumps = 5;
