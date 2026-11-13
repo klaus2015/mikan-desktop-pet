@@ -201,8 +201,8 @@
               sh: 17.0, hip: 23.0, top: 48.5, haunch: 15.4, haunchR: 7.2,
               haunchShadeX: 6.2, haunchShadeY: 5.6, bottomInset: 7.5, bellyLift: 1.5, muzzleDY: 6.0,
               earScale: 1.35, earWide: 0.2, earOuter: 11.5, tailAngleOff: 0,
-              earBand: 1.2, eyelid: 1.0, furTex: 0, bodyFurAmp: 2.9, bodyFurCycles: 21, bodyFurPhase: 0, tuftDroop: 0, bodyTex: 0,
-              furAmp: 3.2, furCycles: 19, tailLen: 12.0, tailCurve: [-0.38, -0.32], outlineW: 1.15, tailR0: 11.4, tailTaper: 6.4 },
+              earBand: 1.2, eyelid: 1.0, furTex: 0, bodyFurAmp: 3.9, bodyFurCycles: 16, bodyFurPhase: 0, tuftDroop: 0.6, bodyTex: 0,
+              furAmp: 3.4, furCycles: 18, tailLen: 12.0, tailCurve: [-0.38, -0.32], outlineW: 1.15, tailR0: 11.4, tailTaper: 6.4 },
   };
 
   const BODY = { x: G.cx, y: G.ground + G.bodyY };
