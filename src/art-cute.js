@@ -136,7 +136,7 @@
               haunchShadeX: 4.6, haunchShadeY: 4.3 },
     fluff:  { headRX: 23.2, pawX: 7.0, pawRX: 5.4, pawRY: 3.5, headRY: 22.2, eyeDX: 7.5, eyeDY: -6.8, headK: 0.62, headKB: 0.82,
               sh: 17.0, hip: 23.0, top: 44.0, haunch: 15.4, haunchR: 7.2,
-              haunchShadeX: 6.2, haunchShadeY: 5.6, bottomInset: 7.5, bellyLift: 3.0,
+              haunchShadeX: 6.2, haunchShadeY: 5.6, bottomInset: 7.5, bellyLift: 3.0, muzzleDY: 6.0,
               earScale: 1.35, earWide: 3.2, earOuter: 10.9, tailAngleOff: 0,
               furAmp: 2.5, furCycles: 24, tailLen: 12.0, tailCurve: [-0.38, -0.48], outlineW: 1.15, tailR0: 11.4, tailTaper: 6.4 },
   };
@@ -644,7 +644,7 @@
       }
     }
 
-    // Layer 2: feathered fringe 閳?a wide translucent haze under and beside the
+    // Layer 2: feathered fringe 闁?a wide translucent haze under and beside the
     // cap so it melts into the cream instead of ending on a line. In the
     // reference the tan also wraps AROUND each eye and runs down beside the
     // muzzle, so those two bands are part of the same wash.
@@ -670,7 +670,7 @@
     }
 
     // Cream blaze: narrow at the nose bridge, widening toward the crown. The
-    // reference's is NARROW with ragged edges 闁?a wide straight stripe reads as
+    // reference's is NARROW with ragged edges 闂?a wide straight stripe reads as
     // paint, so it is drawn in two passes (soft halo, then the core).
     s += path(
       `M${x(-1.7)} ${y(-3.5)} ` +
@@ -743,19 +743,18 @@
     }
 
     // muzzle: wide, shallow, its top edge tucked under the eyes. The fluffy
-    // breed's is softer 闁?a flat white ellipse reads as a pasted-on patch.
+    // breed gets a radial wash 鈥?stacked translucent ellipses leave rings.
     if (FLUFF) {
-      s += ellipse(HEAD.x, HEAD.y + 5.6, 10.4, 5.0, PAL.cream, false, 'opacity="0.55"');
-      s += ellipse(HEAD.x, HEAD.y + 5.4, 8.4, 3.9, PAL.cream, false, 'opacity="0.75"');
-      s += ellipse(HEAD.x, HEAD.y + 5.2, 6.2, 2.8, PAL.cream);
+      s += ellipse(HEAD.x, HEAD.y + 5.5 - (GEO_CUR.muzzleDY || 0), 12.6, 6.4, 'url(#muzzleWash)');
     } else {
       s += ellipse(HEAD.x, HEAD.y + 5.4, 9.2, 4.4, PAL.cream);
     }
     s += `</g>`;
 
     // nose sits high on the muzzle, right under the eye line
+    const mz = FLUFF ? (GEO_CUR.muzzleDY || 0) : 0;
     const nx = HEAD.x;
-    const ny = HEAD.y + 3.6;
+    const ny = HEAD.y + 3.6 - mz;
     s += path(`M${n(nx - 1.5)} ${n(ny - 0.7)} Q${n(nx)} ${n(ny - 1.35)} ${n(nx + 1.5)} ${n(ny - 0.7)} Q${n(nx + 0.6)} ${n(ny + 1.2)} ${n(nx)} ${n(ny + 1.3)} Q${n(nx - 0.6)} ${n(ny + 1.2)} ${n(nx - 1.5)} ${n(ny - 0.7)} Z`, PAL.nose, false);
 
     // mouth: closed "w" plus an open-mouth group the rig scales for yawns.
@@ -776,16 +775,37 @@
     s += `</g>`;
 
     // whisker dots + whiskers
+    // The reference's whiskers are long, thin and clearly visible across the
+    // whole cheek; the short faint ones here did not read at all.
     for (const side of [-1, 1]) {
-      for (let i = 0; i < 3; i++) {
+      if (!FLUFF) {
+        // the tabby's whiskers are left exactly as they were
+        for (let i = 0; i < 3; i++) {
+          const dx = 3.2 + i * 1.5;
+          const dy = 1.0 + i * 1.9;
+          s += `<circle cx="${n(nx + side * dx)}" cy="${n(ny + dy)}" r="0.24" fill="${PAL.stripeDk}" opacity="0.5"/>`;
+          const wy = HEAD.y + 9.4 + i * 2.0;
+          const wl = 5.0 - i * 0.5;
+          s += stroke(
+            `M${n(HEAD.x + side * 8.6)} ${n(wy)} Q${n(HEAD.x + side * (8.6 + wl * 0.5))} ${n(wy - 0.5)} ${n(HEAD.x + side * (8.6 + wl))} ${n(wy - 1.4 + i * 0.4)}`,
+            PAL.stripeDk, 0.45, 'opacity="0.35"'
+          );
+        }
+        continue;
+      }
+      const wkCount = 4, wkLen = 9.6, wkStart = 7.4;
+      for (let i = 0; i < wkCount; i++) {
         const dx = 3.2 + i * 1.5;
         const dy = 1.0 + i * 1.9;
         s += `<circle cx="${n(nx + side * dx)}" cy="${n(ny + dy)}" r="0.24" fill="${PAL.stripeDk}" opacity="0.5"/>`;
-        const wy = HEAD.y + 9.4 + i * 2.0;
-        const wl = 5.0 - i * 0.5;
+        const spread = i / (wkCount - 1);
+        const wy = HEAD.y + 8.6 - (GEO_CUR.muzzleDY || 0) + spread * 5.6;
+        const wl = wkLen * (1 - spread * 0.28);
         s += stroke(
-          `M${n(HEAD.x + side * 8.6)} ${n(wy)} Q${n(HEAD.x + side * (8.6 + wl * 0.5))} ${n(wy - 0.5)} ${n(HEAD.x + side * (8.6 + wl))} ${n(wy - 1.4 + i * 0.4)}`,
-          PAL.stripeDk, 0.45, 'opacity="0.35"'
+          `M${n(HEAD.x + side * wkStart)} ${n(wy)} ` +
+          `Q${n(HEAD.x + side * (wkStart + wl * 0.5))} ${n(wy - 0.7 + spread * 0.5)} ` +
+          `${n(HEAD.x + side * (wkStart + wl))} ${n(wy - 1.8 + spread * 2.6)}`,
+          PAL.stripeDk, 0.55, 'opacity="0.5"'
         );
       }
     }
@@ -913,7 +933,16 @@
 
     defs.innerHTML =
       `<clipPath id="clip-head"><path d="${clipHeadD}"/></clipPath>` +
-      `<clipPath id="clip-body"><path d="${bd}"/></clipPath>`;
+      `<clipPath id="clip-body"><path d="${bd}"/></clipPath>` +
+      // Soft muzzle wash. Stacked translucent ellipses leave visible concentric
+      // rings; a radial gradient fades out with no edge at all.
+      (FLUFF
+        ? `<radialGradient id="muzzleWash" cx="50%" cy="50%" r="50%">` +
+          `<stop offset="0%" stop-color="${PAL.cream}" stop-opacity="0.95"/>` +
+          `<stop offset="55%" stop-color="${PAL.cream}" stop-opacity="0.55"/>` +
+          `<stop offset="100%" stop-color="${PAL.cream}" stop-opacity="0"/>` +
+          `</radialGradient>`
+        : '');
 
     scene.innerHTML = `
       <g id="tailG">${buildTail()}</g>
