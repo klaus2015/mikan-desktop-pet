@@ -1,4 +1,4 @@
-﻿/* Mikan 闂?reference-matched chibi rig.
+/* Mikan 闂?reference-matched chibi rig.
  *
  * Proportions are taken from measurements of shots/image_*.png, normalized by
  * the cat's total height H (ear tip to ground):
@@ -138,7 +138,7 @@
               sh: 17.0, hip: 23.0, top: 44.0, haunch: 15.4, haunchR: 7.2,
               haunchShadeX: 6.2, haunchShadeY: 5.6, bottomInset: 7.5, bellyLift: 3.0,
               earScale: 1.35, earWide: 3.2, earOuter: 10.9, tailAngleOff: 0,
-              furAmp: 2.5, furCycles: 24, tailLen: 12.0, tailCurve: [-0.38, -0.48], outlineW: 1.15, tailR0: 7.0, tailTaper: 1.9 },
+              furAmp: 2.5, furCycles: 24, tailLen: 12.0, tailCurve: [-0.38, -0.48], outlineW: 1.15, tailR0: 11.4, tailTaper: 6.4 },
   };
 
   const BODY = { x: G.cx, y: G.ground + G.bodyY };
@@ -604,8 +604,8 @@
       // dark leading edge: stroke the ear contour, then cover the interior
       // with cream so only a thin rim stays brown (no Z, keep it open)
       s += `<path d="${earOutline(side)}" fill="none" stroke="${PAL.earEdge || PAL.accent}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>`;
-      s += `<path d="${earInnerPath(side, 0.70)}" fill="${PAL.fur}"/>`;
-      s += `<path d="${earInnerPath(side, 0.62)}" fill="${PAL.earIn}"/>`;
+      s += `<path d="${earInnerPath(side, 0.76)}" fill="${PAL.fur}"/>`;
+      s += `<path d="${earInnerPath(side, 0.70)}" fill="${PAL.earIn}"/>`;
     } else {
       s += `<path d="${earInnerPath(side)}" fill="${PAL.earIn}"/>`;
     }
