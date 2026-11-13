@@ -137,11 +137,11 @@
     smooth: { headRX: 21.0, eyeDX: 7.5, eyeDY: -6.8, headRY: 17.5, headK: 0.60, headKB: 0.66,
               sh: 9.4, hip: 15.4, top: 52.5, haunch: 13.0, haunchR: 6.6,
               haunchShadeX: 4.6, haunchShadeY: 4.3 },
-    fluff:  { headRX: 23.2, pawX: 7.0, pawRX: 5.4, pawRY: 3.5, headRY: 22.2, eyeDX: 7.5, eyeDY: -6.8, headK: 0.62, headKB: 0.82,
+    fluff:  { headRX: 23.2, pawX: 7.0, pawRX: 5.4, pawRY: 3.5, headRY: 22.2, eyeDX: 8.6, eyeDY: -6.7, headK: 0.62, headKB: 0.82,
               sh: 17.0, hip: 23.0, top: 44.0, haunch: 15.4, haunchR: 7.2,
               haunchShadeX: 6.2, haunchShadeY: 5.6, bottomInset: 7.5, bellyLift: 3.0, muzzleDY: 6.0,
               earScale: 1.35, earWide: 0.2, earOuter: 11.5, tailAngleOff: 0,
-              earBand: 1.2,
+              earBand: 1.2, eyelid: 1.0,
               furAmp: 2.5, furCycles: 24, tailLen: 12.0, tailCurve: [-0.38, -0.48], outlineW: 1.15, tailR0: 11.4, tailTaper: 6.4 },
   };
 
@@ -442,7 +442,7 @@
       const x1 = x0 + (2 * w / bumps);
       // A quadratic only reaches about half way to its control point, so the
       // control has to be well over twice the required depth. Both the tips and
-      // the valleys have to clear the head's outline 闁?if the valleys spring
+      // the valleys have to clear the head's outline 闂?if the valleys spring
       // back up, the outline shows through the gaps.
       const valley = reach * 1.05;
       const depth = (i % 2 === 0) ? reach * 2.4 : reach * 2.15;
@@ -593,7 +593,7 @@
 
   /* The reference's dark brown is a THICK BAND along the ear's outer edge only.
    * A uniform stroke puts just as much dark on the inner edge, where the
-   * reference has cream 閳?which is why widening the stroke always measured
+   * reference has cream 闂?which is why widening the stroke always measured
    * worse. This builds just the outer band: the outer curve, out and back,
    * offset inward by `w`. */
   function earOuterBand(side, w) {
@@ -879,14 +879,26 @@
           // The reference eye is an OVAL (wider than tall) with the gold ring
           // visible all the way round, thicker on the outer side 闂?not a
           // circle with a crescent sliver of gold.
-          const ix = ex - side * 0.32;
+          const ix = ex + side * 0.25;
           s2 += ellipse(ix, ey + 0.05, 4.85, 3.9, '#E0A850');
-          s2 += ellipse(ex + side * 0.42, ey, 4.5, 3.6, '#3C2418');
+          s2 += ellipse(ex - side * 0.45, ey, 4.3, 3.45, '#3C2418');
           s2 += `<g id="pupil${id}">`;
           s2 += ellipse(ex, ey + 0.1, 3.05, 2.45, '#241408');
           s2 += ellipse(ex - 1.25, ey - 1.15, 1.45, 1.05, PAL.white);
-          s2 += ellipse(ex + 1.35, ey + 1.0, 0.7, 0.5, PAL.white, false, 'opacity="0.92"');
+          s2 += ellipse(ex + side * 1.35, ey + 1.0, 0.7, 0.5, PAL.white, false, 'opacity="0.92"');
           s2 += `</g>`;
+          // Upper eyelid: a heavy dark arc over the top of the eye. The
+          // reference has one on each eye and it is what gives the face its
+          // expression; without it the eyes read as flat beads.
+          const lidW = GEO_CUR.eyelid === undefined ? 0 : GEO_CUR.eyelid;
+          if (lidW > 0) {
+            s2 += stroke(
+              `M${n(ex - side * 4.35)} ${n(ey - 0.55)} ` +
+              `Q${n(ex - side * 2.0)} ${n(ey - 3.75)} ${n(ex + side * 0.7)} ${n(ey - 3.35)} ` +
+              `Q${n(ex + side * 3.1)} ${n(ey - 3.05)} ${n(ex + side * 4.55)} ${n(ey - 0.35)}`,
+              '#3C2418', lidW, 'opacity="0.95"'
+            );
+          }
           s += s2;
         } else {
           s += ellipse(ex, ey, 3.7, 3.85, EYE.irisShade);
