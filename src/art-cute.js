@@ -141,6 +141,7 @@
               sh: 17.0, hip: 23.0, top: 44.0, haunch: 15.4, haunchR: 7.2,
               haunchShadeX: 6.2, haunchShadeY: 5.6, bottomInset: 7.5, bellyLift: 3.0, muzzleDY: 6.0,
               earScale: 1.35, earWide: 0.2, earOuter: 11.5, tailAngleOff: 0,
+              earBand: 1.2,
               furAmp: 2.5, furCycles: 24, tailLen: 12.0, tailCurve: [-0.38, -0.48], outlineW: 1.15, tailR0: 11.4, tailTaper: 6.4 },
   };
 
@@ -441,7 +442,7 @@
       const x1 = x0 + (2 * w / bumps);
       // A quadratic only reaches about half way to its control point, so the
       // control has to be well over twice the required depth. Both the tips and
-      // the valleys have to clear the head's outline 鈥?if the valleys spring
+      // the valleys have to clear the head's outline 闁?if the valleys spring
       // back up, the outline shows through the gaps.
       const valley = reach * 1.05;
       const depth = (i % 2 === 0) ? reach * 2.4 : reach * 2.15;
@@ -590,6 +591,21 @@
     return earOutline(side);
   }
 
+  /* The reference's dark brown is a THICK BAND along the ear's outer edge only.
+   * A uniform stroke puts just as much dark on the inner edge, where the
+   * reference has cream 閳?which is why widening the stroke always measured
+   * worse. This builds just the outer band: the outer curve, out and back,
+   * offset inward by `w`. */
+  function earOuterBand(side, w) {
+    const { o, c1, a } = earEdges(side);
+    const sh = (p) => ({ x: p.x - side * w, y: p.y + w * 0.45 });
+    const a2 = sh(a), c12 = sh(c1), o2 = sh(o);
+    return `M${n(o.x)} ${n(o.y)} ` +
+      `Q${n(c1.x)} ${n(c1.y)} ${n(a.x)} ${n(a.y)} ` +
+      `L${n(a2.x)} ${n(a2.y)} ` +
+      `Q${n(c12.x)} ${n(c12.y)} ${n(o2.x)} ${n(o2.y)} Z`;
+  }
+
   // Pink inner: the ear outline shrunk about the EAR's own centroid (shrinking
   // about the head centre used to drag it down inside the skull, where the
   // forehead stripes then painted over it).
@@ -608,16 +624,15 @@
   }
 
   function buildEar(side) {
-    // The reference ear is mostly CREAM with a dark V along the outer edge and
-    // a pink pocket inside 闂?a solid dark triangle reads as a devil horn.
     const outer = PATTERN === 'points' ? PAL.fur : PAL.fur;
     let s = `<path d="${earFillPath(side)}" fill="${outer}"/>`;
     if (PATTERN === 'points') {
-      // dark leading edge: stroke the ear contour, then cover the interior
-      // with cream so only a thin rim stays brown (no Z, keep it open)
       s += `<path d="${earOutline(side)}" fill="none" stroke="${PAL.earEdge || PAL.accent}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>`;
       s += `<path d="${earInnerPath(side, 0.78)}" fill="${PAL.fur}"/>`;
       s += `<path d="${earInnerPath(side, 0.78)}" fill="${PAL.earIn}"/>`;
+      // extra weight on the OUTER edge only, where the reference is darkest
+      const bw = GEO_CUR.earBand === undefined ? 0 : GEO_CUR.earBand;
+      if (bw > 0) s += `<path d="${earOuterBand(side, bw)}" fill="${PAL.earEdge || PAL.accent}"/>`;
     } else {
       s += `<path d="${earInnerPath(side)}" fill="${PAL.earIn}"/>`;
     }
@@ -665,7 +680,7 @@
       // slightly larger ellipses because the gradient falls off to nothing.
       const wash = FLUFF ? 'url(#maskWash)' : PAL.accent;
       const op = (v) => (FLUFF ? '' : `opacity="${v}"`);
-      const g = FLUFF ? 1.22 : 1.0;
+      const g = 1.0;
       s += ellipse(HEAD.x + side * 13, HEAD.y - 9, 6.0 * g, 4.2 * g, wash, false, op(0.15));
       s += ellipse(HEAD.x + side * 11.5, HEAD.y - 5.5, 5.5 * g, 3.6 * g, wash, false, op(0.11));
       // around and below the eye
