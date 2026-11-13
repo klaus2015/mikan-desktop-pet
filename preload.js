@@ -12,6 +12,9 @@ contextBridge.exposeInMainWorld('mikanAPI', {
 
   setHit: (rect) => ipcRenderer.send('mikan:hit', rect),
   logState: (name) => ipcRenderer.send('mikan:state', name),
+  // Renderer console output never reaches the terminal, so art-layer warnings
+  // go through here and are echoed by the main process.
+  reportArt: (msg) => ipcRenderer.send('mikan:art', String(msg)),
   saveBreed: (name) => ipcRenderer.send('mikan:breed-changed', name),
   dragStart: (pt) => ipcRenderer.send('mikan:drag-start', pt),
   dragEnd: () => ipcRenderer.send('mikan:drag-end'),

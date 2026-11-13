@@ -113,6 +113,50 @@
     TAIL_OFFSET = 30 + (GEO_CUR.tailAngleOff || 0);
     TAIL_CURVE_CUR = GEO_CUR.tailCurve || [-0.28, -0.34];
     TAIL_LEN_CUR = GEO_CUR.tailLen || 10.5;
+    checkFrozenGEO();
+  }
+
+  /* Mikan's geometry is the approved design and is not supposed to change.
+   * Twice now a sweep aimed at the ragdoll used a regex with no breed anchor and
+   * rewrote the smooth line too 鈥?the second time it moved Mikan's eyes 35px up
+   * onto the forehead stripes and nobody noticed for five rounds. This complains
+   * loudly if anything drifts, so a bad bulk edit is caught the moment the art
+   * is built rather than in a screenshot a week later.
+   *
+   * If a change to Mikan is genuinely intended, edit APPROVED_MIKAN and the
+   * blocking comment above GEO together. */
+  const APPROVED_MIKAN = {
+    headRX: 21.0, eyeDX: 6.8, eyeDY: -1.0, headRY: 17.5, headK: 0.60, headKB: 0.66,
+    sh: 9.4, hip: 15.4, top: 52.5, haunch: 13.0, haunchR: 6.6,
+    haunchShadeX: 4.6, haunchShadeY: 4.3,
+  };
+
+  function checkFrozenGEO() {
+    const drift = [];
+    for (const k in APPROVED_MIKAN) {
+      const want = APPROVED_MIKAN[k];
+      const got = GEO.smooth[k];
+      if (got === undefined ? want !== undefined : Math.abs(got - want) > 1e-9) {
+        drift.push(`${k}: ${got} (approved ${want})`);
+      }
+    }
+    for (const k in GEO.smooth) {
+      if (!(k in APPROVED_MIKAN)) drift.push(`${k}: ${GEO.smooth[k]} (new key)`);
+    }
+    if (!drift.length) return;
+    const msg = `[art] MIKAN GEOMETRY DRIFTED - ${drift.join(', ')}`;
+    if (typeof console !== 'undefined' && console.error) console.error(msg);
+    const api = typeof window !== 'undefined' && window.mikanAPI;
+    if (api && api.reportArt) api.reportArt(msg);
+    // Visible in the window too, so a screenshot carries the evidence.
+    if (typeof document !== 'undefined' && document.body) {
+      document.body.dataset.geoDrift = '1';
+    }
+    if (typeof console !== 'undefined' && console.error) console.error(msg);
+    // Show it in the window too, so a screenshot carries the evidence.
+    if (typeof document !== 'undefined' && document.body) {
+      document.body.dataset.geoDrift = '1';
+    }
   }
 
   // ---------------------------------------------------------------- geometry
@@ -132,7 +176,23 @@
    * geometry; `fluff` is the long-haired variant. Anything that derives from
    * the head curve (ear anchors, cheek fringe) follows automatically, but the
    * hand-placed stripes/mask/muzzle are authored against HEAD_RX/HEAD_RY and
-   * were retuned for the fluffier head. */
+   * were retuned for the fluffier head.
+   *
+   * ---- MIKAN (smooth) IS FROZEN ------------------------------------------
+   * These numbers are the approved design. Do NOT retune them while working on
+   * the ragdoll: the eye pair has already been dragged from eyeDY -1.0 to -6.8
+   * twice by sweeps whose regex matched the whole GEO table instead of just the
+   * fluff line, which pushed Mikan's eyes up onto the forehead stripes.
+   *
+   * APPROVED VALUES (asserted at startup, see checkFrozenGEO below):
+   *   headRX 21.0   headRY 17.5   headK 0.60   headKB 0.66   eyeDX 6.8
+   *   eyeDY -1.0    sh 9.4        hip 15.4     top 52.5      haunch 13.0
+   *   haunchR 6.6   haunchShadeX 4.6           haunchShadeY 4.3
+   *
+   * When editing the fluff line, anchor the pattern to it, e.g.
+   *   -replace '(fluff:\s*\{[^}]*?)eyeDY: -?[0-9.]+', '$1eyeDY: -6.7'
+   * never a bare 'eyeDY: -?[0-9.]+'.
+   * -----------------------------------------------------------------------*/
   const GEO = {
     smooth: { headRX: 21.0, eyeDX: 6.8, eyeDY: -1.0, headRY: 17.5, headK: 0.60, headKB: 0.66,
               sh: 9.4, hip: 15.4, top: 52.5, haunch: 13.0, haunchR: 6.6,
@@ -366,7 +426,7 @@
     s += ellipse(BODY.x, BODY.y + (FLUFF ? 4.5 : 3.0), bellyRX, bellyRY, FLUFF ? PAL.creamWarm : PAL.cream);
     // long interior fur strands: the reference's body is brushed all over in
     // long arcs. These sit inside the clip so they cannot disturb the
-    // silhouette 鈥?the tuft-size experiment that DID move the outline measured
+    // silhouette 閳?the tuft-size experiment that DID move the outline measured
     // much worse because the tufts then failed to line up with the reference's.
     if (FLUFF) {
       const bOp = GEO_CUR.bodyTex === undefined ? 0 : GEO_CUR.bodyTex;
@@ -784,7 +844,7 @@
 
   /* Fine fur strokes. Measured against the reference, this flat vector carries
    * 1.5-3x less high-frequency energy in essentially every region (worst:
-   * 27.6 vs 16.6 around the right ear/cheek) 闁?the reference is painted with a
+   * 27.6 vs 16.6 around the right ear/cheek) 闂?the reference is painted with a
    * brush. These strokes are what closes that gap; they are deterministic so
    * the screenshot harness stays reproducible. */
   function furStrands(cx, cy, rx, ry, count, colour, w, op, phase) {

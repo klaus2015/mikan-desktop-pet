@@ -158,6 +158,14 @@ ipcMain.on('mikan:state', (_e, name) => {
   if (!process.env.MIKAN_QUIET) console.log('[state] ' + name);
 });
 
+// Art-layer warnings (e.g. Mikan's frozen geometry drifting). Renderer console
+// output is invisible from the terminal, so it is echoed here — and it is
+// deliberately NOT silenced by MIKAN_QUIET, because it means someone broke the
+// approved tabby by accident.
+ipcMain.on('mikan:art', (_e, msg) => {
+  console.error(String(msg));
+});
+
 ipcMain.on('mikan:drag-start', (_e, pt) => {
   if (!win) return;
   const [wx, wy] = win.getPosition();
