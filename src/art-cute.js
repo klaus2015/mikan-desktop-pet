@@ -159,6 +159,71 @@
     }
   }
 
+  /* Traced from the reference by tools/trace_body.py. Radius in art
+   * units per 2 degrees about the body centre, 0 deg = +x, clockwise in
+   * screen space (y is down). A hand-painted fur edge cannot be
+   * reproduced by parameterised tufts, so where this is trustworthy the
+   * body follows it verbatim. Regenerate rather than hand-edit. */
+  /* Traced from the reference by tools/trace_head.py - crown and ear
+   * region, radius in art units per 2 degrees about the head centre.
+   * Regenerate rather than hand-edit. */
+  const TRACED_HEAD = {
+    cx: 45.00, cy: 38.50, from: 210, to: 330,
+    r: [
+    40.89, 41.81, 42.06, 42.31, 42.56, 42.56, 42.39, 41.64, 40.81, 39.72,
+    38.39, 37.89, 37.47, 37.39, 37.39, 37.64, 37.80, 37.89, 39.05, 39.30,
+    39.39, 39.47, 40.22, 40.47, 40.47, 40.31, 40.22, 40.22, 46.23, 46.23,
+    45.48, 44.90, 44.14, 43.64, 43.23, 42.64, 42.31, 41.97, 41.81, 41.47,
+    41.14, 40.97, 40.81, 40.64, 40.56, 40.56, 40.56, 40.56, 40.64, 40.97,
+    41.14, 41.47, 41.64, 41.81, 42.31, 42.64, 43.23, 43.64, 44.14, 44.81,
+    45.48, 46.06, 46.06, 41.56, 40.89, 39.55, 37.97, 35.63, 33.05, 31.71,
+    29.87, 27.70, 27.62, 25.20, 24.62, 24.37, 23.70, 23.12, 23.03, 22.53,
+    21.70, 21.70, 22.45, 22.95, 23.95, 24.12, 24.12, 24.03, 24.03, 25.12,
+    25.12, 25.12, 25.20, 25.20, 24.95, 24.70, 24.62, 24.45, 24.45, 25.70,
+    25.70, 25.45, 25.37, 25.37, 24.45, 24.03, 24.03, 24.03, 25.20, 25.37,
+    25.45, 25.45, 26.54, 27.45, 28.54, 29.71, 30.96, 32.13, 32.96, 33.55,
+    33.55, 33.05, 31.88, 30.29, 28.54, 27.12, 25.20, 24.03, 23.70, 23.62,
+    23.62, 23.62, 23.70, 23.62, 23.62, 23.62, 23.62, 23.62, 23.53, 23.53,
+    23.53, 23.62, 24.03, 25.28, 26.95, 28.54, 30.21, 31.88, 32.80, 32.80,
+    32.46, 31.63, 30.54, 29.37, 28.29, 27.12, 26.04, 25.03, 25.03, 24.70,
+    24.28, 24.20, 24.20, 23.20, 23.20, 23.62, 24.37, 24.37, 24.37, 24.87,
+    24.87, 24.53, 24.53, 24.78, 24.95, 24.95, 24.95, 24.78, 25.03, 36.13,
+    ],
+  };
+
+  const TRACED_BODY = {
+    cx: 48.55, cy: 62.52, from: 45, to: 185,
+    r: [
+    27.54, 27.04, 26.45, 25.95, 25.87, 25.45, 25.03, 24.45, 23.78, 23.28,
+    22.53, 21.61, 21.61, 21.61, 22.78, 23.03, 25.87, 25.87, 25.87, 24.95,
+    24.20, 23.45, 22.61, 21.78, 21.36, 20.78, 20.36, 19.78, 19.36, 19.11,
+    18.69, 18.36, 18.19, 17.94, 17.86, 17.61, 17.36, 17.19, 17.02, 16.86,
+    16.77, 16.69, 16.61, 16.52, 16.52, 16.52, 16.52, 16.52, 16.61, 16.69,
+    16.77, 16.86, 17.02, 17.19, 17.19, 17.61, 17.69, 17.94, 18.19, 18.53,
+    19.11, 19.53, 19.94, 20.44, 20.95, 21.36, 22.03, 22.53, 23.12, 23.95,
+    24.95, 25.79, 27.04, 28.04, 29.29, 30.71, 30.71, 30.71, 30.12, 30.04,
+    30.04, 30.12, 29.96, 29.96, 29.62, 29.21, 29.12, 28.71, 28.54, 27.79,
+    27.29, 27.29, 27.29, 27.20, 27.04, 26.87, 26.37, 26.37, 26.37, 26.37,
+    26.54, 26.79, 26.79, 27.37, 27.70, 28.46, 28.87, 29.12, 33.96, 34.88,
+    37.39, 38.72, 39.30, 40.06, 40.56, 42.81, 43.23, 43.48, 43.64, 45.23,
+    46.40, 48.23, 51.65, 54.83, 54.99, 54.99, 54.99, 52.74, 50.32, 48.23,
+    47.98, 47.90, 47.90, 47.73, 47.48, 47.48, 47.48, 48.23, 50.24, 52.16,
+    53.41, 53.41, 53.41, 49.74, 44.90, 43.48, 41.97, 39.64, 39.55, 39.14,
+    38.47, 36.88, 36.47, 35.80, 34.46, 32.46, 31.71, 30.79, 30.79, 30.79,
+    37.80, 41.14, 42.48, 44.31, 44.31, 44.31, 43.48, 43.06, 42.23, 40.89,
+    38.55, 33.71, 31.96, 30.79, 30.04, 29.29, 28.79, 28.21, 28.12, 28.04,
+    ],
+  };
+
+  function tracedRadius(tr, deg) {
+    const f = (((deg - 0) % 360) + 360) % 360;
+    const x = (f / 360) * tr.r.length;
+    const i0 = Math.floor(x) % tr.r.length;
+    const i1 = (i0 + 1) % tr.r.length;
+    const u = x - Math.floor(x);
+    return tr.r[i0] * (1 - u) + tr.r[i1] * u;
+  }
+
   // ---------------------------------------------------------------- geometry
 
   const G = {
@@ -201,7 +266,7 @@
               sh: 17.0, hip: 23.0, top: 48.5, haunch: 15.4, haunchR: 7.2,
               haunchShadeX: 6.2, haunchShadeY: 5.6, bottomInset: 7.5, bellyLift: 1.5, muzzleDY: 6.0,
               earScale: 1.35, earWide: 0.2, earOuter: 11.5, tailAngleOff: 0,
-              earBand: 1.2, eyelid: 1.0, furTex: 0, bodyFurAmp: 3.9, bodyFurCycles: 16, bodyFurPhase: 0, tuftDroop: 0.6, tuftRise: 0.40, tuftFall: 0.18, tuftVar: 0.45, maskSlant: 35, fringe: 0, bodyTex: 0,
+              earBand: 1.2, eyelid: 1.0, furTex: 0, bodyFurAmp: 3.9, bodyFurCycles: 16, bodyFurPhase: 0, tuftDroop: 0.6, tuftRise: 0.40, tuftFall: 0.18, tuftVar: 0.45, maskSlant: 35, tracedBody: TRACED_BODY, tracedHead: TRACED_HEAD, fringe: 0, bodyTex: 0,
               furAmp: 3.4, furCycles: 18, tailLen: 12.0, tailCurve: [-0.38, -0.32], outlineW: 1.15, tailR0: 10.4, tailTaper: 5.4, tailRoot: 0.50 },
   };
 
@@ -324,7 +389,7 @@
    *
    * `cycles` is reused as the tuft count; `amp` is how far the points stick out.
    */
-  function furOutline(samples, cx, cy, rx, ry, amp, cycles, smoothBottom, phase) {
+  function furOutline(samples, cx, cy, rx, ry, amp, cycles, smoothBottom, phase, traced) {
     const N = samples.length;
     const TUFTS = Math.max(8, Math.round(cycles));
     const per = N / TUFTS;
@@ -346,6 +411,27 @@
       const dy = y - cy;
       const len = Math.hypot(dx, dy) || 1;
       return [x + (dx / len) * amount, y + (dy / len) * amount];
+    };
+    /* Traced outline: where the reference's own outline is available for this
+     * angle, follow IT instead of the synthetic clump. A hand-painted fur edge
+     * cannot be reproduced by parameterised sines, and 80% of the residual
+     * pixel error lived exactly on these edges, so the traced radius wins
+     * whenever it is trustworthy. Outside that arc the clump machinery runs as
+     * before, and the two meet at a seam.
+     */
+    const atTraced = (idx) => {
+      const tr = traced === undefined ? GEO_CUR.tracedBody : traced;
+      if (!tr) return null;
+      const i = ((Math.round(idx) % N) + N) % N;
+      const [x, y] = samples[i];
+      // The radius table was measured about the REFERENCE body centre, so both
+      // the angle and the placed point have to use that centre, not the one the
+      // base curve happens to be built around.
+      const deg = ((Math.atan2(y - tr.cy, x - tr.cx) * 180) / Math.PI + 360) % 360;
+      if (deg < tr.from || deg > tr.to) return null;
+      const r = tracedRadius(tr, deg);
+      return [tr.cx + Math.cos((deg * Math.PI) / 180) * r,
+              tr.cy + Math.sin((deg * Math.PI) / 180) * r];
     };
     const weightOf = (idx) => {
       const i = ((Math.round(idx) % N) + N) % N;
@@ -386,6 +472,16 @@
       // near the point rather than near the valleys.
       const riseF = GEO_CUR.tuftRise === undefined ? 0.34 : GEO_CUR.tuftRise;
       const fallF = GEO_CUR.tuftFall === undefined ? 0.30 : GEO_CUR.tuftFall;
+      const tv0 = atTraced(i0);
+      const tv2 = atTraced(i2);
+      const tv1 = atTraced(i1);
+      if (tv0 && tv1 && tv2) {
+        // fully inside the traced arc: follow the reference exactly
+        if (k === 0) d += `M${n(tv0[0])} ${n(tv0[1])} `;
+        d += `L${n(tv1[0])} ${n(tv1[1])} `;
+        d += `L${n(tv2[0])} ${n(tv2[1])} `;
+        continue;
+      }
       const rise = at(i0 + per * riseF, lift * 0.62);
       const sh = at(i1 + per * fallF, lift * 0.40);
       if (k === 0) d += `M${n(v0[0])} ${n(v0[1])} `;
@@ -1169,7 +1265,9 @@
       ? furOutline(
           squircleSamples(HEAD.x, HEAD.y, HEAD_RX, HEAD_RY, HEAD_K, HEAD_KB, 16),
           HEAD.x, HEAD.y, HEAD_RX, HEAD_RY, GEO_CUR.furAmp || 1.85, GEO_CUR.furCycles || 12,
-          true   // smooth the neck so it flows into the body
+          true,   // smooth the neck so it flows into the body
+          0,
+          GEO_CUR.tracedHead === undefined ? null : GEO_CUR.tracedHead
         )
       : squircle(HEAD.x, HEAD.y, HEAD_RX, HEAD_RY, HEAD_K, HEAD_KB);
     // The mask clips to the SMOOTH head curve, not the wavy silhouette: the
