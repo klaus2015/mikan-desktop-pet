@@ -72,6 +72,15 @@ function createWindow() {
     },
   });
 
+  // Renderer console output is otherwise invisible from the terminal; with
+  // MIKAN_DEBUG set it is echoed so an art-layer exception is not a blank cat
+  // with no explanation.
+  if (process.env.MIKAN_DEBUG) {
+    win.webContents.on('console-message', (_e, level, message, line, sourceId) => {
+      console.error(`[renderer] ${message}  (${sourceId}:${line})`);
+    });
+  }
+
   win.setAlwaysOnTop(true, 'screen-saver');
   win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
   win.setIgnoreMouseEvents(true, { forward: true });
