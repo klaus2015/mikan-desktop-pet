@@ -1,4 +1,4 @@
-﻿/* Mikan 闂?reference-matched chibi rig.
+/* Mikan 闂?reference-matched chibi rig.
  *
  * Proportions are taken from measurements of shots/image_*.png, normalized by
  * the cat's total height H (ear tip to ground):
@@ -644,7 +644,7 @@
       }
     }
 
-    // Layer 2: feathered fringe 闁?a wide translucent haze under and beside the
+    // Layer 2: feathered fringe 闂?a wide translucent haze under and beside the
     // cap so it melts into the cream instead of ending on a line. In the
     // reference the tan also wraps AROUND each eye and runs down beside the
     // muzzle, so those two bands are part of the same wash.
@@ -743,7 +743,7 @@
     }
 
     // muzzle: wide, shallow, its top edge tucked under the eyes. The fluffy
-    // breed gets a radial wash 鈥?stacked translucent ellipses leave rings.
+    // breed gets a radial wash 閳?stacked translucent ellipses leave rings.
     if (FLUFF) {
       s += ellipse(HEAD.x, HEAD.y + 5.5 - (GEO_CUR.muzzleDY || 0), 12.6, 6.4, 'url(#muzzleWash)');
     } else {
@@ -761,9 +761,16 @@
     // The opening is a wedge 闂?wide at the lip line, narrowing to the chin 闂?
     // which reads as a yawn; a plain ellipse reads as a surprised "O".
     s += `<g id="mouthShut">`;
-    s += stroke(`M${n(nx)} ${n(ny + 1.3)} L${n(nx)} ${n(ny + 2.1)}`, PAL.stripeDk, 0.65, 'opacity="0.8"');
-    s += stroke(`M${n(nx)} ${n(ny + 2.1)} Q${n(nx - 1.4)} ${n(ny + 4.0)} ${n(nx - 3.0)} ${n(ny + 2.6)}`, PAL.stripeDk, 0.65, 'opacity="0.8"');
-    s += stroke(`M${n(nx)} ${n(ny + 2.1)} Q${n(nx + 1.4)} ${n(ny + 4.0)} ${n(nx + 3.0)} ${n(ny + 2.6)}`, PAL.stripeDk, 0.65, 'opacity="0.8"');
+    if (FLUFF) {
+      // the reference's mouth line is heavier and reaches a little wider
+      s += stroke(`M${n(nx)} ${n(ny + 1.3)} L${n(nx)} ${n(ny + 2.1)}`, PAL.stripeDk, 0.78, 'opacity="0.8"');
+      s += stroke(`M${n(nx)} ${n(ny + 2.1)} Q${n(nx - 1.55)} ${n(ny + 4.3)} ${n(nx - 3.3)} ${n(ny + 2.6)}`, PAL.stripeDk, 0.78, 'opacity="0.8"');
+      s += stroke(`M${n(nx)} ${n(ny + 2.1)} Q${n(nx + 1.55)} ${n(ny + 4.3)} ${n(nx + 3.3)} ${n(ny + 2.6)}`, PAL.stripeDk, 0.78, 'opacity="0.8"');
+    } else {
+      s += stroke(`M${n(nx)} ${n(ny + 1.3)} L${n(nx)} ${n(ny + 2.1)}`, PAL.stripeDk, 0.65, 'opacity="0.8"');
+      s += stroke(`M${n(nx)} ${n(ny + 2.1)} Q${n(nx - 1.4)} ${n(ny + 4.0)} ${n(nx - 3.0)} ${n(ny + 2.6)}`, PAL.stripeDk, 0.65, 'opacity="0.8"');
+      s += stroke(`M${n(nx)} ${n(ny + 2.1)} Q${n(nx + 1.4)} ${n(ny + 4.0)} ${n(nx + 3.0)} ${n(ny + 2.6)}`, PAL.stripeDk, 0.65, 'opacity="0.8"');
+    }
     s += `</g>`;
     s += `<g id="mouthOpenG" opacity="0">`;
     s += path(
