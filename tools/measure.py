@@ -21,6 +21,9 @@ SIZE = 420
 REFERENCES = {
     'tabby': 'shots/image_655378563997088.png',
     'ragdoll': 'shots/image_468075105331563.png',
+    # The newer ragdoll painting: cream tail with the brown confined to the
+    # tip, and a slimmer, more upright build. Select with MIKAN_REF_BREED=ragdoll2.
+    'ragdoll2': 'shots/image_021163116936227.png',
 }
 
 
