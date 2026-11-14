@@ -1083,11 +1083,19 @@
 
   /* Black blob covering the head's outline under one ear's base. */
   function earNotch(side) {
+    // Where the head's outline is cut away under one ear. It has to be generous:
+    // the ear rotates about a pivot on the head's surface, so the outline it
+    // uncovers when it flicks lies several units from the base. 8 x 12 covered
+    // only the middle of the base and left a stub at the mask's edge that showed
+    // as a stray line beside the rim in every rotating pose. 22 x 18 swallows it.
+    // A notch this size does not thin the head's silhouette: everything it
+    // removes is under the ear, which draws its own rim over the gap.
     const { o, i } = earEdges(side);
     const cx = (o.x + i.x) / 2;
     const cy = Math.max(o.y, i.y);
-    const spread = Math.abs(o.x - i.x) / 2 + (GEO_CUR.earNotchW || 8.0);
-    const depth = GEO_CUR.earNotchH || 12.0;
+    const spread = Math.abs(o.x - i.x) / 2
+      + (GEO_CUR.earNotchW === undefined ? 22.0 : GEO_CUR.earNotchW);
+    const depth = GEO_CUR.earNotchH === undefined ? 18.0 : GEO_CUR.earNotchH;
     return `<ellipse cx="${n(cx)}" cy="${n(cy + depth * 0.15)}" rx="${n(spread)}" ry="${n(depth)}" fill="black"/>`;
   }
 
