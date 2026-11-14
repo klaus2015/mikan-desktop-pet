@@ -803,9 +803,9 @@
     // The furred breed needs the deeper, flared skirt to hide the head's outline
     // as the ear moves; the tabby's ear art was tuned against the plain skirt,
     // so it keeps it.
-    const deep = FLUFF ? 11 : 9;
+    const deep = FLUFF ? 15 : 9;
     const flare = !FLUFF ? 0
-      : (GEO_CUR.earSkirtFlare === undefined ? 3.2 : GEO_CUR.earSkirtFlare);
+      : (GEO_CUR.earSkirtFlare === undefined ? 6.0 : GEO_CUR.earSkirtFlare);
     const iOut = i.x + (i.x >= o.x ? flare : -flare);
     const oOut = o.x + (o.x >= i.x ? flare : -flare);
     return `${earOutline(side)} L${n(iOut)} ${n(i.y + deep)} L${n(oOut)} ${n(o.y + deep)} Z`;
@@ -1086,8 +1086,8 @@
     const { o, i } = earEdges(side);
     const cx = (o.x + i.x) / 2;
     const cy = Math.max(o.y, i.y);
-    const spread = Math.abs(o.x - i.x) / 2 + (GEO_CUR.earNotchW || 1.6);
-    const depth = GEO_CUR.earNotchH || 2.8;
+    const spread = Math.abs(o.x - i.x) / 2 + (GEO_CUR.earNotchW || 8.0);
+    const depth = GEO_CUR.earNotchH || 12.0;
     return `<ellipse cx="${n(cx)}" cy="${n(cy + depth * 0.15)}" rx="${n(spread)}" ry="${n(depth)}" fill="black"/>`;
   }
 
