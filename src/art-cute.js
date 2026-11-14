@@ -268,7 +268,7 @@
               haunchShadeX: 6.2, haunchShadeY: 5.6, bottomInset: 7.5, bellyLift: 1.5, muzzleDY: 6.0,
               earScale: 1.35, earWide: 0.2, earOuter: 11.5, tailAngleOff: -8,
               earBand: 1.2, eyelid: 1.0, tailYOff: 6.8, earSkirtFlare: 3.2, earPatchW: 5.5, earPatchH: 13, furTex: 0, bodyFurAmp: 3.9, bodyFurCycles: 16, bodyFurPhase: 0, tuftDroop: 0.6, tuftRise: 0.40, tuftFall: 0.18, tuftVar: 0.45, maskSlant: 35, tracedBody: TRACED_BODY, tracedHead: TRACED_HEAD, tailOverlap: 5, fringe: 0, bodyTex: 0,
-              furAmp: 3.4, furCycles: 18, tailLen: 14.2, tailCurve: [-0.38, -0.32], outlineW: 1.15, tailR0: 10.4, tailTaper: 5.4, tailRoot: 0.50 },
+              furAmp: 3.4, furCycles: 18, tailLen: 14.2, tailCurve: [-0.38, -0.32], outlineW: 1.15, tailR0: 10.4, tailTaper: 5.4, tailRoot: 0.50, tailWaist: 2.6, tailWaistAt: 0.20 },
   };
 
   const BODY = { x: G.cx, y: G.ground + G.bodyY };
@@ -1280,7 +1280,19 @@
    * smooth tube). */
   function tailRadiusAt(i, t) {
     if (PATTERN !== 'points') return 2.95 - t * 0.65;
-    const base = (GEO_CUR.tailR0 || 5.5) - t * (GEO_CUR.tailTaper || 1.15);
+    let base = (GEO_CUR.tailR0 || 5.5) - t * (GEO_CUR.tailTaper || 1.15);
+    // `tailWaist` pulls the MIDDLE of the plume in. The reference's tail is not a
+    // linear taper: it is wide where it leaves the hip, narrows through the
+    // middle, then holds its width again. A single taper cannot do that, and
+    // thinning the whole tail to fix the middle also starved the base.
+    // The dip is a narrow Gaussian rather than sin(pi*t) because sin also thins
+    // the root and the tip: the tip sets the bounding box's right edge, and
+    // narrowing it flips the normalisation to width-limited and shrinks the cat.
+    const waist = GEO_CUR.tailWaist || 0;
+    if (waist) {
+      const u = (t - 0.55) / (GEO_CUR.tailWaistAt || 0.22);
+      base -= waist * Math.exp(-u * u);
+    }
     const scallop = (i % 2 === 0 ? 0.34 : -0.22) * (1 - t * 0.55);
     // The tail NARROWS where it enters the body: the reference's plume is thin
     // at the root and only swells once it is clear of the hip, which is what
