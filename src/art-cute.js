@@ -268,7 +268,7 @@
               haunchShadeX: 6.2, haunchShadeY: 5.6, bottomInset: 7.5, bellyLift: 1.5, muzzleDY: 6.0,
               earScale: 1.35, earWide: 0.2, earOuter: 11.5, tailAngleOff: -8,
               earBand: 1.2, eyelid: 1.0, tailYOff: 6.8, earSkirtFlare: 3.2, earPatchW: 5.5, earPatchH: 13, furTex: 0, bodyFurAmp: 3.9, bodyFurCycles: 16, bodyFurPhase: 0, tuftDroop: 0.6, tuftRise: 0.40, tuftFall: 0.18, tuftVar: 0.45, maskSlant: 35, tracedBody: TRACED_BODY, tracedHead: TRACED_HEAD, tailOverlap: 5, fringe: 0, bodyTex: 0,
-              furAmp: 3.4, furCycles: 18, tailLen: 14.5, tailCurve: [-0.44, -0.38], outlineW: 1.15, tailR0: 5.4, tailTaper: 1.2, tailRoot: 0.88, tailWaist: 0.3, tailWaistAt: 0.20, tailTipAt: 0.80, tailTipRag: 1.4 },
+              furAmp: 3.4, furCycles: 18, tailLen: 14.5, tailCurve: [-0.44, -0.38], outlineW: 1.15, tailR0: 5.4, tailTaper: 1.2, tailRoot: 0.88, tailWaist: 0.3, tailWaistAt: 0.20, tailTipAt: 0.80, tailTipRag: 1.0, tailTipTeeth: 4 },
   };
 
   const BODY = { x: G.cx, y: G.ground + G.bodyY };
@@ -1334,10 +1334,21 @@
         const tipAt = GEO_CUR.tailTipAt === undefined ? 0.66 : GEO_CUR.tailTipAt;
         const firstBrown = Math.ceil(tipAt * (TAIL_SEGMENTS - 1));
         if (i === firstBrown) {
+          // The cream/brown boundary sits between this circle and the one before
+          // it, i.e. near x = -r in this group's local frame (+x points at the
+          // tip). A comb of cream wedges is cut ACROSS the tail from that line,
+          // each pointing along the tail's axis, which is the direction the
+          // reference's fur points run. Cutting radially from the circle's arc
+          // instead made a small sunburst that read as a fringe, not as fur.
           const rag = GEO_CUR.tailTipRag;
-          const fingers = [[-0.42, -0.50], [-0.20, 0.06], [-0.34, 0.52]];
-          for (const [fx, fy] of fingers) {
-            s += `<circle cx="${n(r * fx * rag)}" cy="${n(r * fy * rag)}" r="${n(r * 0.46)}" fill="${PAL.accent}"/>`;
+          const teeth = GEO_CUR.tailTipTeeth || 4;
+          const xb = -r * 0.85;
+          for (let k = 0; k < teeth; k++) {
+            const y0 = -r * 1.05 + ((2.1 * r) * k) / teeth;
+            const y1 = -r * 1.05 + ((2.1 * r) * (k + 1)) / teeth;
+            const ym = (y0 + y1) / 2;
+            const depth = r * (0.50 + 0.60 * Math.abs(Math.sin(k * 2.7 + 0.8))) * rag;
+            s += `<path d="M${n(xb)} ${n(y0)} L${n(xb + depth)} ${n(ym)} L${n(xb)} ${n(y1)} Z" fill="${PAL.fur}"/>`;
           }
         }
       }
