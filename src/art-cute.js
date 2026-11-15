@@ -265,10 +265,10 @@
               sh: 9.4, hip: 15.4, top: 52.5, haunch: 13.0, haunchR: 6.6,
               haunchShadeX: 4.6, haunchShadeY: 4.3 },
     fluff:  { headRX: 23.2, pawX: 7.0, pawRX: 5.4, pawRY: 3.5, headRY: 22.2, eyeDX: 8.6, eyeDY: -6.7, headK: 0.62, headKB: 0.82,
-              sh: 13.8, hip: 24.4, top: 48.5, haunch: 15.4, haunchR: 7.2,
+              sh: 17.0, hip: 23.6, top: 48.5, haunch: 15.4, haunchR: 7.2,
               haunchShadeX: 6.2, haunchShadeY: 5.6, bottomInset: 7.5, bellyLift: 1.5, muzzleDY: 6.0,
               earScale: 1.35, earWide: 0.2, earOuter: 11.5, tailAngleOff: -8,
-              earBand: 1.2, eyelid: 1.0, furWave: 1, maskOp: 0.58, maskStrength: 1.15, tailYOff: 6.8, earSkirtFlare: 3.2, earPatchW: 5.5, earPatchH: 13, furTex: 0, bodyFurAmp: 3.9, bodyFurCycles: 16, bodyFurPhase: 0, tuftDroop: 0.6, tuftRise: 0.40, tuftFall: 0.18, tuftVar: 0.45, maskSlant: 35, tracedBody: TRACED_BODY, tracedHead: TRACED_HEAD, tailOverlap: 5, fringe: 0, bodyTex: 0,
+              earBand: 1.2, eyelid: 1.0, furSmooth: 1, tailTufts: 4, maskOp: 0.58, maskStrength: 1.15, tailYOff: 6.8, earSkirtFlare: 3.2, earPatchW: 5.5, earPatchH: 13, furTex: 0, bodyFurAmp: 3.9, bodyFurCycles: 16, bodyFurPhase: 0, tuftDroop: 0.6, tuftRise: 0.40, tuftFall: 0.18, tuftVar: 0.45, maskSlant: 35, tracedBody: TRACED_BODY, tracedHead: TRACED_HEAD, tailOverlap: 5, fringe: 0, bodyTex: 0,
               furAmp: 3.4, furCycles: 18, tailLen: 14.5, tailCurve: [-0.62, 0.42], outlineW: 1.15, tailR0: 4.4, tailTaper: -1.2, tailRoot: 0.88, tailWaist: 0.3, tailWaistAt: 0.20, tailTipAt: 0.80, tailTipRag: 1.0, tailTipTeeth: 4 },
   };
 
@@ -575,6 +575,26 @@
 
   function buildBody(d) {
     let s = path(d, PAL.fur, true);
+    if (FLUFF) {
+      // Chest fluff: two or three lobes low on each side of the chest.
+      const bs = bodySamples(24);
+      const chestDeg = GEO_CUR.chestBumps === undefined ? [122, 140, 158]
+        : GEO_CUR.chestBumps;
+      for (const side of [-1, 1]) {
+        for (let bi = 0; bi < chestDeg.length; bi++) {
+          const deg = side < 0 ? chestDeg[bi] : 180 - chestDeg[bi];
+          const pt = outlineAtAngle(bs, G.cx, 64, deg);
+          if (!pt) continue;
+          const ang = Math.atan2(pt[1] - 64, pt[0] - G.cx);
+          const hw = (GEO_CUR.chestBumpW === undefined ? 3.8 : GEO_CUR.chestBumpW)
+            * (0.85 + 0.3 * Math.abs(Math.sin(bi * 2.3 + 1.1)));
+          const hh = (GEO_CUR.chestBumpR === undefined ? 1.6 : GEO_CUR.chestBumpR)
+            * (0.85 + 0.3 * Math.abs(Math.sin(bi * 1.9 + 0.4)));
+          s += furBump(pt[0], pt[1], hw, hh, ang, GEO_CUR.outlineW === undefined ? 1.0 : GEO_CUR.outlineW);
+        }
+      }
+      s += `<g clip-path="url(#clip-body)">`;
+    }
     s += `<g clip-path="url(#clip-body)">`;
     s += ellipse(BODY.x + 8, BODY.y + 1, 8, 12, PAL.furDk, false, 'opacity="0.16"');
     // fine fringe inside the outline, one strand per clump
@@ -921,6 +941,33 @@
       s += `<path d="${earInnerPath(side)}" fill="${PAL.earIn}"/>`;
     }
     s += `<path d="${earEdgePath(side)}" fill="none" stroke="${PAL.outline}" stroke-width="0.8" stroke-linecap="round"/>`;
+    // Two small wispy tufts at the tip only; the ear's own edge stays smooth.
+    // Drawn as pointed leaves rather than lobes: a rounded bump up there read as
+    // a hook, because the ear comes to a point and a lobe cannot.
+    if (PATTERN === 'points' && (GEO_CUR.earTufts === undefined ? 2 : GEO_CUR.earTufts) > 0) {
+      const g2 = earGeom(side);
+      const tn = GEO_CUR.earTufts === undefined ? 2 : GEO_CUR.earTufts;
+      const tl = GEO_CUR.earTuftH === undefined ? 1.7 : GEO_CUR.earTuftH;
+      const tw = GEO_CUR.earTuftW === undefined ? 2.6 : GEO_CUR.earTuftW;
+      for (let k = 0; k < tn; k++) {
+        const f = tn === 1 ? 0.5 : k / (tn - 1);
+        const bx = g2.tip.x + side * (f - 0.5) * tw;
+        const by = g2.tip.y + 2.1;
+        const ang = -Math.PI / 2 + side * (f - 0.5) * 0.62;
+        const px = Math.cos(ang), py = Math.sin(ang);
+        const tx = -py, ty = px;
+        const L = 2.7 + tl;
+        const hw = 1.05;
+        const p0 = [bx - tx * hw, by - ty * hw];
+        const p1 = [bx + tx * hw, by + ty * hw];
+        const tp = [bx + px * L, by + py * L];
+        const d = `M${n(p0[0])} ${n(p0[1])} ` +
+          `Q${n(tp[0] + tx * hw * 1.5)} ${n(tp[1] + ty * hw * 1.5)} ${n(tp[0])} ${n(tp[1])} ` +
+          `Q${n(tp[0] - tx * hw * 1.5)} ${n(tp[1] - ty * hw * 1.5)} ${n(p1[0])} ${n(p1[1])} Z`;
+        s += path(d, PAL.earEdge || PAL.accent, false);
+        s += stroke(d, PAL.outline, GEO_CUR.outlineW === undefined ? 1.0 : GEO_CUR.outlineW, 'stroke-linejoin="round"');
+      }
+    }
     return s;
   }
 
@@ -1163,6 +1210,38 @@
     return `<ellipse cx="${n(cx)}" cy="${n(cy + depth * 0.15)}" rx="${n(spread)}" ry="${n(depth)}" fill="black"/>`;
   }
 
+  /* A single small fur bump sitting ON the silhouette.
+   *
+   * The body is drawn smooth now; this is the only place fur shows, and it is a
+   * short outward lobe - a quadratic bulge with just its outer edge stroked, so
+   * the join to the body is seamless instead of adding another visible line.
+   * `ang` is the outward direction in radians. */
+  function furBump(x, y, halfW, height, ang, w) {
+    const px = Math.cos(ang), py = Math.sin(ang);
+    const tx = -py, ty = px;
+    const ax = x - tx * halfW, ay = y - ty * halfW;
+    const bx = x + tx * halfW, by = y + ty * halfW;
+    // control point at twice the wanted height, so the curve peaks at `height`
+    const cxq = x + px * height * 2, cyq = y + py * height * 2;
+    const d = `M${n(ax)} ${n(ay)} Q${n(cxq)} ${n(cyq)} ${n(bx)} ${n(by)}`;
+    let out = path(d + ' Z', PAL.fur, false);
+    out += stroke(d, PAL.outline, w === undefined ? 1.0 : w, 'stroke-linecap="round"');
+    return out;
+  }
+
+  /* Find the outline point nearest a given direction from a centre. */
+  function outlineAtAngle(samples, cx, cy, deg) {
+    const want = (deg * Math.PI) / 180;
+    let best = null;
+    let bestD = 1e9;
+    for (const [x, y] of samples) {
+      const a = Math.atan2(y - cy, x - cx);
+      let d = Math.abs(((a - want + Math.PI * 3) % (Math.PI * 2)) - Math.PI);
+      if (d < bestD) { bestD = d; best = [x, y]; }
+    }
+    return best;
+  }
+
   function buildHead(d) {
     // The tabby keeps the plain stroked path; only the furred breed splits
     // the fill from a notched outline, and its mask is defined only there.
@@ -1175,6 +1254,26 @@
     // hides the head's outline under each ear's base instead of painting over
     // it, so nothing brightened and no gap appeared elsewhere.
     if (FLUFF) s += `<g mask="url(#mask-earnotch)"><path d="${d}" fill="none" stroke="${PAL.outline}" stroke-width="${GEO_CUR.outlineW === undefined ? 0.8 : GEO_CUR.outlineW}" stroke-linejoin="round"/></g>`;
+    // Cheek fluff: a few short lobes on the sides of the face only. The tabby's
+    // face art was tuned without them, so they are furred-breed only.
+    if (FLUFF) {
+    const headSmp = squircleSamples(HEAD.x, HEAD.y, HEAD_RX, HEAD_RY, HEAD_K, HEAD_KB, 24);
+    const cheekDeg = GEO_CUR.cheekBumps === undefined ? [152, 170, 188, 206]
+      : GEO_CUR.cheekBumps;
+    for (const side of [-1, 1]) {
+      for (let bi = 0; bi < cheekDeg.length; bi++) {
+        const deg = side < 0 ? cheekDeg[bi] : 180 - cheekDeg[bi];
+        const pt = outlineAtAngle(headSmp, HEAD.x, HEAD.y, deg);
+        if (!pt) continue;
+        const ang = Math.atan2(pt[1] - HEAD.y, pt[0] - HEAD.x);
+        const hw = (GEO_CUR.cheekBumpW === undefined ? 3.4 : GEO_CUR.cheekBumpW)
+          * (0.85 + 0.3 * Math.abs(Math.sin(bi * 2.1 + 0.6)));
+        const hh = (GEO_CUR.cheekBumpR === undefined ? 1.5 : GEO_CUR.cheekBumpR)
+          * (0.85 + 0.3 * Math.abs(Math.sin(bi * 1.7 + 2.1)));
+        s += furBump(pt[0], pt[1], hw, hh, ang, GEO_CUR.outlineW === undefined ? 1.0 : GEO_CUR.outlineW);
+      }
+    }
+    }
     s += `<g clip-path="url(#clip-head)">`;
     s += ellipse(HEAD.x - 4, HEAD.y - 9.5, 10, 3.0, PAL.white, false, 'opacity="0.12"');
     s += ellipse(HEAD.x + 9, HEAD.y + 1, 8, 10, PAL.furDk, false, 'opacity="0.16"');
@@ -1419,6 +1518,17 @@
         core = i >= TAIL_SEGMENTS - 2 ? PAL.cream : band === 1 ? PAL.stripe : PAL.fur;
       }
       s += `<g id="tailSeg${i}"><circle r="${n(r)}" fill="${core}"/>`;
+      if (PATTERN === 'points' && i === TAIL_SEGMENTS - 1 && (GEO_CUR.tailTufts || 0) > 0) {
+        // fur lobes around the END of the tail, in this segment's local frame
+        const tn = GEO_CUR.tailTufts;
+        for (let k = 0; k < tn; k++) {
+          const a = -0.95 + (1.9 * k) / Math.max(1, tn - 1);
+          const bx = Math.cos(a) * r * 0.96;
+          const by = Math.sin(a) * r * 0.96;
+          s += furBump(bx, by, (GEO_CUR.tailTuftW || 2.6) * 0.5, GEO_CUR.tailTuftH || 1.5, a,
+                       GEO_CUR.outlineW === undefined ? 1.0 : GEO_CUR.outlineW);
+        }
+      }
       if (PATTERN === 'points' && (GEO_CUR.tailTipRag || 0) > 0) {
         const tipAt = GEO_CUR.tailTipAt === undefined ? 0.66 : GEO_CUR.tailTipAt;
         const firstBrown = Math.ceil(tipAt * (TAIL_SEGMENTS - 1));
@@ -1455,7 +1565,7 @@
     // pointed look. Wave mode also doubles the frequency and halves the height,
     // so the two paths are not interchangeable at the same numbers.
     const headSamples = squircleSamples(HEAD.x, HEAD.y, HEAD_RX, HEAD_RY, HEAD_K, HEAD_KB, 16);
-    const headD = FLUFF
+    const headD = FLUFF && !GEO_CUR.furSmooth
       ? (GEO_CUR.furWave
           ? waveOutline(headSamples, HEAD.x, HEAD.y, HEAD_RX, HEAD_RY,
               (GEO_CUR.furAmp || 1.85) * 0.5, (GEO_CUR.furCycles || 12) * 2, true, 0)
@@ -1470,7 +1580,7 @@
       ? squircle(HEAD.x, HEAD.y, HEAD_RX * 0.985, HEAD_RY * 0.985, HEAD_K, HEAD_KB)
       : headD;
     const bodySmp = bodySamples(9);
-    const bd = FLUFF
+    const bd = FLUFF && !GEO_CUR.furSmooth
       ? (GEO_CUR.furWave
           ? waveOutline(bodySmp, G.cx, 64, 16, 15,
               (GEO_CUR.bodyFurAmp === undefined ? (GEO_CUR.furAmp || 1.85) * 0.85 : GEO_CUR.bodyFurAmp) * 0.5,
