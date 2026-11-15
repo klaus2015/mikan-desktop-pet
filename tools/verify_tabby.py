@@ -1,11 +1,12 @@
-"""Verify Mikan is byte-identical after removing Shiratama.
+"""Regression check: is Mikan still exactly the approved design?
 
-Screenshots are now deterministic: main.js uses a fixed dt in FREEZE mode, so two
-runs of the same code produce exactly the same image (verified: 0 px differences
-across three runs of idle, hunt and yawn). The baseline in _baseline/ was taken
-from commit bf1f805 (the pre-removal code) with the same determinism fix.
+Screenshots are deterministic (main.js uses a fixed dt under FREEZE and suppresses
+the random particles), so two runs of the same code produce identical images.
+_baseline/ holds the approved renders for all six states; any difference means the
+drawing changed.
 
-Therefore the gate is exact: zero differing pixels.
+When a change to Mikan is intended, re-render _baseline/ in the same commit, so the
+next run compares against the new approved state.
 """
 import os
 import subprocess
@@ -35,16 +36,15 @@ for st in STATES:
     b = np.asarray(Image.open(src).convert('RGBA')).astype(int)
     d = int((np.abs(a - b).sum(2) > 0).sum())
     mx = int(np.abs(a - b).max()) if d else 0
-    ok = d == 0
-    print('%-6s %8d %8d  %s' % (st, d, mx, 'OK' if ok else 'FAIL'))
-    if not ok:
+    print('%-6s %8d %8d  %s' % (st, d, mx, 'OK' if d == 0 else 'FAIL'))
+    if d:
         fails.append('%s=%dpx' % (st, d))
 
 print()
 if fails:
     print('FAILED: ' + '; '.join(fails))
     sys.exit(1)
-print('Mikan is byte-identical to the pre-removal build in all six states')
+print('Mikan matches the approved baseline in all six states')
 
 tiles = []
 for st in STATES:
@@ -61,4 +61,3 @@ for i, (st, a, b) in enumerate(tiles):
     sheet.paste(a, (x, 6))
     sheet.paste(b, (x, h + 18))
 sheet.save('shots/tabby-before-after.png')
-print('sheet -> shots/tabby-before-after.png (top before, bottom after)')

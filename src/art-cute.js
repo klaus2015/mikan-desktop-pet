@@ -97,6 +97,7 @@
     headRX: 21.0, eyeDX: 6.8, eyeDY: -1.0, headRY: 17.5, headK: 0.60, headKB: 0.66,
     sh: 9.4, hip: 15.4, top: 52.5, haunch: 13.0, haunchR: 6.6,
     haunchShadeX: 4.6, haunchShadeY: 4.3,
+    tailLen: 11.45, tailAngleOff: 5.22, tailRimFrom: 0.26, tailPlainFrom: 0.2,
   };
 
   function checkFrozenGEO() {
@@ -146,7 +147,7 @@
     headY: -40.5,      // head centre (45, 38.5)
     pawX: 5.8,
     pawY: -2.4,
-    tailX: 10.0,
+    tailX: 6.0,
     tailY: -11.0,
   };
 
@@ -165,6 +166,7 @@
    *   headRX 21.0   headRY 17.5   headK 0.60   headKB 0.66   eyeDX 6.8
    *   eyeDY -1.0    sh 9.4        hip 15.4     top 52.5      haunch 13.0
    *   haunchR 6.6   haunchShadeX 4.6           haunchShadeY 4.3
+   *   tailLen 11.45 tailAngleOff 5.22         tailRimFrom 0.26  tailPlainFrom 0.20
    *
    * Always anchor a replacement to the exact field, e.g.
    *   -replace 'eyeDY: -1\.0,', 'eyeDY: -1.0,'
@@ -173,7 +175,14 @@
   const GEO = {
     smooth: { headRX: 21.0, eyeDX: 6.8, eyeDY: -1.0, headRY: 17.5, headK: 0.60, headKB: 0.66,
               sh: 9.4, hip: 15.4, top: 52.5, haunch: 13.0, haunchR: 6.6,
-              haunchShadeX: 4.6, haunchShadeY: 4.3 },
+              haunchShadeX: 4.6, haunchShadeY: 4.3,
+              /* The tail. tailX (in G below) buries the root inside the body;
+               * tailLen and tailAngleOff are solved by tools/tail_solve.py so the
+               * tip stays at the same point while more of the base hides behind
+               * the hip. tailRimFrom / tailPlainFrom keep the rim and the stripe
+               * bands out of the buried stretch: they used to land exactly on the
+               * junction and read as the tail lying on top of the body. */
+              tailLen: 11.45, tailAngleOff: 5.22, tailRimFrom: 0.26, tailPlainFrom: 0.20 },
 
   };
 
@@ -590,22 +599,41 @@
     // outline-coloured circle per segment underneath, then the coat circles on
     // top, and the silhouette follows the taper automatically.
     const rim = 0.8;
-    const rimFrom = 0;
+    // The rim fades in over the first stretch. That stretch sits behind the hip,
+    // and a full-width dark ring there left a small dark "step" poking out where
+    // the tail leaves the body - it made the tail read as stuck onto the side
+    // rather than growing out from behind it. With no rim at the base the coat
+    // colour runs straight into the body's fill and only the BODY's outline
+    // defines the boundary, which is how the reference reads.
+    const rimFrom = GEO_CUR.tailRimFrom === undefined ? 0.26 : GEO_CUR.tailRimFrom;
     let s = `<g id="tailUnderG">`;
     for (let i = 0; i < TAIL_SEGMENTS; i++) {
       const t = i / (TAIL_SEGMENTS - 1);
-      if (t < rimFrom) {
+      const fade = rimFrom <= 0 ? 1 : Math.min(1, Math.max(0, t / rimFrom));
+      if (fade <= 0) {
         s += `<circle id="tailUnder${i}" r="0" fill="${PAL.outline}"/>`;
         continue;
       }
-      s += `<circle id="tailUnder${i}" r="${n(tailRadiusAt(i, t) + rim)}" fill="${PAL.outline}"/>`;
+      // ease the fade so the rim thickens smoothly instead of stepping
+      const w = rim * (fade * fade * (3 - 2 * fade));
+      s += `<circle id="tailUnder${i}" r="${n(tailRadiusAt(i, t) + w)}" fill="${PAL.outline}"/>`;
     }
     s += `</g>`;
     for (let i = 0; i < TAIL_SEGMENTS; i++) {
       const t = i / (TAIL_SEGMENTS - 1);
       const r = tailRadiusAt(i, t);
       const band = Math.floor(i / 1.7) % 3;
-      const core = i >= TAIL_SEGMENTS - 2 ? PAL.cream : band === 1 ? PAL.stripe : PAL.fur;
+      // The base of the tail uses the plain coat colour, with no stripe and no
+      // rim. Its first stripe band used to land right where the tail leaves the
+      // hip, so a dark blob sat exactly on the junction and read as the tail
+      // lying on top of the body. Plain fur is the same colour as the body, so
+      // the base simply disappears into it and the stripe pattern starts only
+      // once the tail is clear of the silhouette.
+      const plainFrom = GEO_CUR.tailPlainFrom === undefined ? 0.20 : GEO_CUR.tailPlainFrom;
+      let core;
+      if (t < plainFrom) core = PAL.fur;
+      else if (i >= TAIL_SEGMENTS - 2) core = PAL.cream;
+      else core = band === 1 ? PAL.stripe : PAL.fur;
       s += `<g id="tailSeg${i}"><circle r="${n(r)}" fill="${core}"/>`;
       s += `</g>`;
     }
