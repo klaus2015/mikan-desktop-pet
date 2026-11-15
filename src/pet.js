@@ -94,7 +94,7 @@
     this.mouthOpenG = this.q('#mouthOpenG');
     this.limbs = this.q('#limbs');
     this.armOut = { L: this.q('#armLOut'), R: this.q('#armROut') };
-    this.armIn = { L: this.q('#armL'), R: this.q('#armR') };
+    this.armIn = { L: this.q('#armLIn'), R: this.q('#armRIn') };
 
     this.pose = makePose();
     this.target = makePose();

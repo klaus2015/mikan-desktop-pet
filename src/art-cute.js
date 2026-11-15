@@ -315,7 +315,9 @@
   function buildArm(side) {
     const id = side < 0 ? 'L' : 'R';
     return `<path id="arm${id}Out" fill="none" stroke="${PAL.outline}" stroke-width="4.3" stroke-linecap="round" opacity="0"/>` +
-      `<path id="arm${id}" fill="none" stroke="${PAL.fur}" stroke-width="3.1" stroke-linecap="round" opacity="0"/>`;
+      // id must not clash with the <g id="armL/armR"> wrapper: the rig looks the
+      // inner stroke up by id, and a duplicate made it find the wrapper instead
+      `<path id="arm${id}In" fill="none" stroke="${PAL.fur}" stroke-width="3.1" stroke-linecap="round" opacity="0"/>`;
   }
 
   function buildPaw(side) {
