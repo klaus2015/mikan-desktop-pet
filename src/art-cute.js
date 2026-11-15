@@ -1316,9 +1316,21 @@
     // outline-coloured circle per segment underneath, then the coat circles on
     // top, and the silhouette follows the taper automatically.
     const rim = PATTERN === 'points' ? 0.78 : 0.8;
+    // The rim is skipped over the first stretch of the tail. That part is behind
+    // the body, and its dark ring was being cut off by the body's silhouette -
+    // a stub of outline that made the tail read as stuck on the side rather than
+    // coming out from behind. Without it the tail's cream runs into the body's
+    // cream and the body's own edge defines where the shape ends.
+    const rimFrom = PATTERN === 'points'
+      ? (GEO_CUR.tailRimFrom === undefined ? 0.40 : GEO_CUR.tailRimFrom)
+      : 0;
     let s = `<g id="tailUnderG">`;
     for (let i = 0; i < TAIL_SEGMENTS; i++) {
       const t = i / (TAIL_SEGMENTS - 1);
+      if (t < rimFrom) {
+        s += `<circle id="tailUnder${i}" r="0" fill="${PAL.outline}"/>`;
+        continue;
+      }
       s += `<circle id="tailUnder${i}" r="${n(tailRadiusAt(i, t) + rim)}" fill="${PAL.outline}"/>`;
     }
     s += `</g>`;
