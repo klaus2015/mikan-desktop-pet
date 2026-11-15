@@ -297,7 +297,7 @@
   Pet.prototype.drawTail = function () {
     const p = this.pose;
     const g = G;
-    const rootX = g.cx + g.tailX;
+    const rootX = g.cx + g.tailX + (A.TAIL_X_OFF || 0);
     const rootY = g.ground + g.tailY + (A.TAIL_Y_OFF || 0);
 
     const a0 = ((p.tailAngle + (A.TAIL_ANGLE_OFFSET || 0)) * Math.PI) / 180;

@@ -1,4 +1,4 @@
-﻿/* Mikan 闂?reference-matched chibi rig.
+/* Mikan 闂?reference-matched chibi rig.
  *
  * Proportions are taken from measurements of shots/image_*.png, normalized by
  * the cat's total height H (ear tip to ground):
@@ -115,6 +115,7 @@
     TAIL_CURVE_CUR = GEO_CUR.tailCurve || [-0.28, -0.34];
     TAIL_LEN_CUR = GEO_CUR.tailLen || 10.5;
     TAIL_Y_OFF = GEO_CUR.tailYOff || 0;
+    TAIL_X_OFF = GEO_CUR.tailXOff || 0;
     checkFrozenGEO();
   }
 
@@ -129,7 +130,7 @@
    * blocking comment above GEO together. */
   const APPROVED_MIKAN = {
     headRX: 21.0, eyeDX: 6.8, eyeDY: -1.0, headRY: 17.5, headK: 0.60, headKB: 0.66,
-    sh: 13.0, hip: 30.5, baseHalf: 22.5, top: 52.5, haunch: 13.0, haunchR: 6.6,
+    sh: 9.4, hip: 15.4, top: 52.5, haunch: 13.0, haunchR: 6.6,
     haunchShadeX: 4.6, haunchShadeY: 4.3,
   };
 
@@ -262,14 +263,21 @@
    * -----------------------------------------------------------------------*/
   const GEO = {
     smooth: { headRX: 21.0, eyeDX: 6.8, eyeDY: -1.0, headRY: 17.5, headK: 0.60, headKB: 0.66,
-              sh: 13.0, hip: 30.5, baseHalf: 22.5, top: 52.5, haunch: 13.0, haunchR: 6.6,
+              sh: 9.4, hip: 15.4, top: 52.5, haunch: 13.0, haunchR: 6.6,
               haunchShadeX: 4.6, haunchShadeY: 4.3 },
-    fluff:  { headRX: 23.2, pawX: 7.0, pawRX: 5.4, pawRY: 3.5, headRY: 22.2, eyeDX: 8.6, eyeDY: -6.7, headK: 0.62, headKB: 0.82,
-              sh: 13.0, hip: 30.5, baseHalf: 22.5, top: 48.5, haunch: 15.4, haunchR: 7.2,
-              haunchShadeX: 6.2, haunchShadeY: 5.6, bottomInset: 7.5, bellyLift: 2.0, muzzleDY: 6.0,
-              earScale: 1.35, earWide: 0.2, earOuter: 11.5, tailAngleOff: -8,
-              earBand: 1.2, eyelid: 1.0, furSmooth: 1, tailTufts: 4, maskOp: 0.58, maskStrength: 1.15, tailYOff: 6.8, earSkirtFlare: 3.2, earPatchW: 5.5, earPatchH: 13, furTex: 0, bodyFurAmp: 3.9, bodyFurCycles: 16, bodyFurPhase: 0, tuftDroop: 0.6, tuftRise: 0.40, tuftFall: 0.18, tuftVar: 0.45, maskSlant: 35, tracedBody: TRACED_BODY, tracedHead: TRACED_HEAD, tailOverlap: 5, fringe: 0, bodyTex: 0,
-              furAmp: 3.4, furCycles: 18, tailLen: 14.5, tailCurve: [-0.62, 0.42], outlineW: 1.15, tailR0: 4.4, tailTaper: -1.2, tailRoot: 0.88, tailwaist: 29.5, baseTuck: 7.0, tailWaistAt: 0.20, tailTipAt: 0.80, tailTipRag: 1.0, tailTipTeeth: 4 },
+    fluff:  { headRX: 24.5, pawX: 7.0, pawRX: 5.2, pawRY: 3.5, headRY: 22.5, eyeDX: 8.4, eyeDY: -4.6, headK: 0.62, headKB: 0.80,
+              // Body profile traced from the reference (shots/image_468075105331563.png):
+              // a full barrel, widest at the chest, waist slightly in, hips and
+              // seated thighs bulging again, base flat 閳?NOT a pear. sh is the
+              // shoulder half-width, waist/hip/baseHalf are the half-widths at
+              // ~50%, ~75% and the very bottom of the body, all in art units.
+              // Widths scaled x1.17 so the cat fills the frame like the reference
+              // (the first pass came out too narrow: asp 0.84 vs the ref's 0.98).
+              sh: 19.5, waist: 26.5, hip: 24.5, baseHalf: 19.0, top: 40.0, haunch: 19.5, haunchR: 8.6,
+              haunchShadeX: 6.0, haunchShadeY: 5.4, bottomInset: 6.0, bellyLift: 1.0, muzzleDY: 5.5,
+              earScale: 1.25, earWide: 0.15, earOuter: 11.0, tailAngleOff: -28,
+              earBand: 1.0, eyelid: 0.9, furSmooth: 0, furWave: 0, tailTufts: 0, earTufts: 0, haunchFurAmp: 0.4, haunchFurCyc: 4, maskOp: 0.62, maskStrength: 1.0, tailYOff: 2.0, tailXOff: 5.0, earSkirtFlare: 3.2, earPatchW: 5.5, earPatchH: 13, furTex: 0, bodyFurAmp: 2.6, bodyFurCycles: 24, bodyFurPhase: 0, tuftDroop: 0.0, tuftRise: 0.40, tuftFall: 0.18, tuftVar: 0.0, maskSlant: 28, tracedBody: null, tracedHead: null, tailOverlap: 0, fringe: 0, bodyTex: 0,
+              furAmp: 2.8, furCycles: 22, tailLen: 12.0, tailCurve: [-0.42, -0.18], outlineW: 1.0, tailR0: 7.5, tailTaper: 0.8, tailRoot: 0.55, tailWaist: 0.0, tailWaistAt: 0.20, tailTipAt: 0.72, tailTipRag: 1.0, tailTipTeeth: 4, tailRimFrom: 0.30 },
   };
 
   const BODY = { x: G.cx, y: G.ground + G.bodyY };
@@ -283,6 +291,7 @@
   let TAIL_CURVE_CUR = [-0.28, -0.34];
   let TAIL_LEN_CUR = 10.5;
   let TAIL_Y_OFF = 0;
+  let TAIL_X_OFF = 0;
   const BASE_SCALE = 0.72;
   const HEAD_SCREEN = { x: G.cx, y: G.ground + (HEAD.y - G.ground) * BASE_SCALE };
 
@@ -559,57 +568,22 @@
     const top = GEO_CUR.top;
     const ground = 79;
     const bIn = GEO_CUR.bottomInset === undefined ? 7.2 : GEO_CUR.bottomInset;
-    // The reference body is a full pear: it widens through a WAIST that sits
-    // below the shoulders and above the hips, then TUCKS back in at the base.
-    // The old path ran shoulder straight to the widest hip point with no waist,
-    // giving a cylinder that flared at the bottom - the opposite shape.
-    const waist = GEO_CUR.waist === undefined ? (sh + hip) / 2 + 1.5 : GEO_CUR.waist;
-    const waistY = top + (ground - 8 - top) * 0.50;
-    // baseHalf is the half-width at the very bottom. The reference tucks in
-    // sharply there (bottom 284 vs hip 329), so this is an explicit target, not
-    // hip-minus-a-tuck which never actually narrowed the base.
-    const baseHalf = GEO_CUR.baseHalf === undefined ? hip - 4 : GEO_CUR.baseHalf;
-    const hipY = ground - 9;
     return (
       `M${n(bx - sh)} ${n(top + 6)} ` +
       `C${n(bx - sh)} ${n(top + 1)} ${n(bx - sh + 3)} ${n(top)} ${n(bx)} ${n(top)} ` +
       `C${n(bx + sh - 3)} ${n(top)} ${n(bx + sh)} ${n(top + 1)} ${n(bx + sh)} ${n(top + 6)} ` +
-      // shoulder -> waist (bulge out to the widest point)
-      `C${n(bx + sh + 4)} ${n(top + 13)} ${n(bx + waist + 2)} ${n(waistY - 7)} ${n(bx + waist)} ${n(waistY)} ` +
-      // waist -> hip (hold the width)
-      `C${n(bx + waist)} ${n(waistY + 7)} ${n(bx + hip)} ${n(hipY - 6)} ${n(bx + hip)} ${n(hipY)} ` +
-      // hip -> tucked base (curve inward)
-      `C${n(bx + hip)} ${n(hipY + 5)} ${n(bx + baseHalf + 2)} ${n(ground - 3)} ${n(bx + baseHalf)} ${n(ground)} ` +
-      // flat-ish underside between the paws, NOT bulging outward
-      `Q${n(bx)} ${n(ground + (GEO_CUR.bellyLift === undefined ? 0 : GEO_CUR.bellyLift) * 0.4)} ${n(bx - baseHalf)} ${n(ground)} ` +
-      `C${n(bx - baseHalf - 2)} ${n(ground - 3)} ${n(bx - hip)} ${n(hipY + 5)} ${n(bx - hip)} ${n(hipY)} ` +
-      `C${n(bx - hip)} ${n(hipY - 6)} ${n(bx - waist)} ${n(waistY + 7)} ${n(bx - waist)} ${n(waistY)} ` +
-      `C${n(bx - waist - 2)} ${n(waistY - 7)} ${n(bx - sh - 4)} ${n(top + 13)} ${n(bx - sh)} ${n(top + 6)} Z`
+      `C${n(bx + sh + 4)} ${n(top + 14)} ${n(bx + hip + 2)} ${n(top + 20)} ${n(bx + hip)} ${n(ground - 8)} ` +
+      `C${n(bx + hip)} ${n(ground - 2)} ${n(bx + hip - 5)} ${n(ground)} ${n(bx + hip - bIn)} ${n(ground)} ` +
+      // curved underside: the fur drapes between the paws instead of ending on
+      // a flat ruler-straight line
+      `Q${n(bx)} ${n(ground - (GEO_CUR.bellyLift === undefined ? 0 : GEO_CUR.bellyLift))} ${n(bx - hip + bIn)} ${n(ground)} ` +
+      `C${n(bx - hip + 5)} ${n(ground)} ${n(bx - hip)} ${n(ground - 2)} ${n(bx - hip)} ${n(ground - 8)} ` +
+      `C${n(bx - hip - 2)} ${n(top + 20)} ${n(bx - sh - 4)} ${n(top + 14)} ${n(bx - sh)} ${n(top + 6)} Z`
     );
   }
 
   function buildBody(d) {
     let s = path(d, PAL.fur, true);
-    if (FLUFF) {
-      // Chest fluff: two or three lobes low on each side of the chest.
-      const bs = bodySamples(24);
-      const chestDeg = GEO_CUR.chestBumps === undefined ? [122, 140, 158]
-        : GEO_CUR.chestBumps;
-      for (const side of [-1, 1]) {
-        for (let bi = 0; bi < chestDeg.length; bi++) {
-          const deg = side < 0 ? chestDeg[bi] : 180 - chestDeg[bi];
-          const pt = outlineAtAngle(bs, G.cx, 64, deg);
-          if (!pt) continue;
-          const ang = Math.atan2(pt[1] - 64, pt[0] - G.cx);
-          const hw = (GEO_CUR.chestBumpW === undefined ? 3.8 : GEO_CUR.chestBumpW)
-            * (0.85 + 0.3 * Math.abs(Math.sin(bi * 2.3 + 1.1)));
-          const hh = (GEO_CUR.chestBumpR === undefined ? 1.6 : GEO_CUR.chestBumpR)
-            * (0.85 + 0.3 * Math.abs(Math.sin(bi * 1.9 + 0.4)));
-          s += furBump(pt[0], pt[1], hw, hh, ang, GEO_CUR.outlineW === undefined ? 1.0 : GEO_CUR.outlineW);
-        }
-      }
-      s += `<g clip-path="url(#clip-body)">`;
-    }
     s += `<g clip-path="url(#clip-body)">`;
     s += ellipse(BODY.x + 8, BODY.y + 1, 8, 12, PAL.furDk, false, 'opacity="0.16"');
     // fine fringe inside the outline, one strand per clump
@@ -1724,6 +1698,7 @@
     get TAIL_CURVE() { return TAIL_CURVE_CUR; },
     get TAIL_ANGLE_OFFSET() { return TAIL_OFFSET; },
   get TAIL_Y_OFF() { return TAIL_Y_OFF; },
+  get TAIL_X_OFF() { return TAIL_X_OFF; },
 
     G,
     BODY,
