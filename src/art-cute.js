@@ -13,8 +13,12 @@
  */
 (function () {
   const BASE_PAL = {
-    outline: '#D9803A',
-    outlineDk: '#C4702C',
+    // Sampled from the reference painting (tools/pal_extract.py): its contour is a
+    // near-black brown, luminance 35, against stripes at 128. Ours used to be
+    // #D9803A (luminance 142) - only 5.6 away from the stripes - so nothing was
+    // actually outlined and shapes merged into each other.
+    outline: '#3A2418',
+    outlineDk: '#241408',
     fur:     '#F5A34C',
     furDk:   '#E8913C',
     furLt:   '#FBC079',
@@ -97,7 +101,8 @@
     headRX: 21.0, eyeDX: 6.8, eyeDY: -1.0, headRY: 17.5, headK: 0.60, headKB: 0.66,
     sh: 9.4, hip: 15.4, top: 52.5, haunch: 13.0, haunchR: 6.6,
     haunchShadeX: 4.6, haunchShadeY: 4.3,
-    tailLen: 11.45, tailAngleOff: 5.22, tailRimFrom: 0.26, tailPlainFrom: 0.2,
+    tailLen: 11.45, tailAngleOff: 5.22, tailRimFrom: 0, tailPlainFrom: 0,
+    outlineW: 0.38,
   };
 
   function checkFrozenGEO() {
@@ -166,7 +171,7 @@
    *   headRX 21.0   headRY 17.5   headK 0.60   headKB 0.66   eyeDX 6.8
    *   eyeDY -1.0    sh 9.4        hip 15.4     top 52.5      haunch 13.0
    *   haunchR 6.6   haunchShadeX 4.6           haunchShadeY 4.3
-   *   tailLen 11.45 tailAngleOff 5.22         tailRimFrom 0.26  tailPlainFrom 0.20
+   *   tailLen 11.45 tailAngleOff 5.22         tailRimFrom 0     tailPlainFrom 0
    *
    * Always anchor a replacement to the exact field, e.g.
    *   -replace 'eyeDY: -1\.0,', 'eyeDY: -1.0,'
@@ -182,7 +187,11 @@
                * the hip. tailRimFrom / tailPlainFrom keep the rim and the stripe
                * bands out of the buried stretch: they used to land exactly on the
                * junction and read as the tail lying on top of the body. */
-              tailLen: 11.45, tailAngleOff: 5.22, tailRimFrom: 0.26, tailPlainFrom: 0.20 },
+              tailLen: 11.45, tailAngleOff: 5.22, tailRimFrom: 0, tailPlainFrom: 0,
+              // Mikan had no outlineW, so outAttr() fell back to 0.8 (heavy).
+              // 0.38 is the chosen weight: enough for the body contour to cut
+              // across the tail at the hip, light enough to stay crisp.
+              outlineW: 0.38 },
 
   };
 
@@ -605,7 +614,7 @@
     // rather than growing out from behind it. With no rim at the base the coat
     // colour runs straight into the body's fill and only the BODY's outline
     // defines the boundary, which is how the reference reads.
-    const rimFrom = GEO_CUR.tailRimFrom === undefined ? 0.26 : GEO_CUR.tailRimFrom;
+    const rimFrom = GEO_CUR.tailRimFrom === undefined ? 0 : GEO_CUR.tailRimFrom;
     let s = `<g id="tailUnderG">`;
     for (let i = 0; i < TAIL_SEGMENTS; i++) {
       const t = i / (TAIL_SEGMENTS - 1);
@@ -629,7 +638,7 @@
       // lying on top of the body. Plain fur is the same colour as the body, so
       // the base simply disappears into it and the stripe pattern starts only
       // once the tail is clear of the silhouette.
-      const plainFrom = GEO_CUR.tailPlainFrom === undefined ? 0.20 : GEO_CUR.tailPlainFrom;
+      const plainFrom = GEO_CUR.tailPlainFrom === undefined ? 0 : GEO_CUR.tailPlainFrom;
       let core;
       if (t < plainFrom) core = PAL.fur;
       else if (i >= TAIL_SEGMENTS - 2) core = PAL.cream;
