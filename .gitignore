@@ -1,3 +1,7 @@
 ﻿node_modules/
 shots/
 logs/
+
+# local debug captures
+_log/
+
