@@ -29,6 +29,7 @@
     earIn:   '#F7B3B3',
     white:   '#FFFFFF',
     blush:   '#F9A08E',
+    pad:     '#F6C9C4',
     pink:    '#F7A0B4',
     bark:    '#A87850',
     barkDk:  '#86593A',
@@ -264,11 +265,11 @@
               sh: 9.4, hip: 15.4, top: 52.5, haunch: 13.0, haunchR: 6.6,
               haunchShadeX: 4.6, haunchShadeY: 4.3 },
     fluff:  { headRX: 23.2, pawX: 7.0, pawRX: 5.4, pawRY: 3.5, headRY: 22.2, eyeDX: 8.6, eyeDY: -6.7, headK: 0.62, headKB: 0.82,
-              sh: 17.0, hip: 23.6, top: 48.5, haunch: 15.4, haunchR: 7.2,
+              sh: 13.8, hip: 24.4, top: 48.5, haunch: 15.4, haunchR: 7.2,
               haunchShadeX: 6.2, haunchShadeY: 5.6, bottomInset: 7.5, bellyLift: 1.5, muzzleDY: 6.0,
               earScale: 1.35, earWide: 0.2, earOuter: 11.5, tailAngleOff: -8,
-              earBand: 1.2, eyelid: 1.0, tailYOff: 6.8, earSkirtFlare: 3.2, earPatchW: 5.5, earPatchH: 13, furTex: 0, bodyFurAmp: 3.9, bodyFurCycles: 16, bodyFurPhase: 0, tuftDroop: 0.6, tuftRise: 0.40, tuftFall: 0.18, tuftVar: 0.45, maskSlant: 35, tracedBody: TRACED_BODY, tracedHead: TRACED_HEAD, tailOverlap: 5, fringe: 0, bodyTex: 0,
-              furAmp: 3.4, furCycles: 18, tailLen: 14.5, tailCurve: [-0.44, -0.38], outlineW: 1.15, tailR0: 5.4, tailTaper: 1.2, tailRoot: 0.88, tailWaist: 0.3, tailWaistAt: 0.20, tailTipAt: 0.80, tailTipRag: 1.0, tailTipTeeth: 4 },
+              earBand: 1.2, eyelid: 1.0, furWave: 1, maskOp: 0.58, maskStrength: 1.15, tailYOff: 6.8, earSkirtFlare: 3.2, earPatchW: 5.5, earPatchH: 13, furTex: 0, bodyFurAmp: 3.9, bodyFurCycles: 16, bodyFurPhase: 0, tuftDroop: 0.6, tuftRise: 0.40, tuftFall: 0.18, tuftVar: 0.45, maskSlant: 35, tracedBody: TRACED_BODY, tracedHead: TRACED_HEAD, tailOverlap: 5, fringe: 0, bodyTex: 0,
+              furAmp: 3.4, furCycles: 18, tailLen: 14.5, tailCurve: [-0.62, 0.42], outlineW: 1.15, tailR0: 4.4, tailTaper: -1.2, tailRoot: 0.88, tailWaist: 0.3, tailWaistAt: 0.20, tailTipAt: 0.80, tailTipRag: 1.0, tailTipTeeth: 4 },
   };
 
   const BODY = { x: G.cx, y: G.ground + G.bodyY };
@@ -391,6 +392,41 @@
    *
    * `cycles` is reused as the tuft count; `amp` is how far the points stick out.
    */
+  /* Soft wave outline: a smooth radial ripple with no corners.
+   *
+   * The tuft version below makes pointed clumps, which is what the earlier
+   * references asked for. This one is a plain sine pushed out from the base
+   * curve, sampled densely enough that the polyline reads as a curve. Used when
+   * GEO_CUR.furWave is on: half the height and twice the frequency of the tufts,
+   * so the silhouette breathes instead of bristling. */
+  function waveOutline(samples, cx, cy, rx, ry, amp, cycles, smoothBottom, phase) {
+    const N = samples.length;
+    const cyclesN = Math.max(6, cycles);
+    const ph = phase || 0;
+    const steps = Math.max(160, Math.round(cyclesN * 6));
+    const out = [];
+    for (let k = 0; k < steps; k++) {
+      const u = k / steps;
+      const idx = u * N;
+      const i0 = Math.floor(idx) % N;
+      const i1 = (i0 + 1) % N;
+      const f = idx - Math.floor(idx);
+      const bx = samples[i0][0] * (1 - f) + samples[i1][0] * f;
+      const by = samples[i0][1] * (1 - f) + samples[i1][1] * f;
+      const dx = bx - cx;
+      const dy = by - cy;
+      const len = Math.hypot(dx, dy) || 1;
+      const below = clamp((by - cy) / ry, -1, 1) * 0.5 + 0.5;
+      let w = 0.30 + 0.70 * below;
+      if (smoothBottom && below > 0.72) w *= 1 - ((below - 0.72) / 0.28) * 0.9;
+      const ripple = Math.sin(2 * Math.PI * (cyclesN * u + ph)) * amp * w;
+      out.push([bx + (dx / len) * ripple, by + (dy / len) * ripple]);
+    }
+    let d = 'M' + n(out[0][0]) + ' ' + n(out[0][1]);
+    for (let k = 1; k < out.length; k++) d += ' L' + n(out[k][0]) + ' ' + n(out[k][1]);
+    return d + ' Z';
+  }
+
   function furOutline(samples, cx, cy, rx, ry, amp, cycles, smoothBottom, phase, traced) {
     const N = samples.length;
     const TUFTS = Math.max(8, Math.round(cycles));
@@ -707,9 +743,27 @@
     const cx = BODY.x + side * pdx;
     const cy = G.ground - pry * 0.62;
     let s = ellipse(cx, cy, prx, pry, FLUFF ? PAL.fur : PAL.cream, true);
-    const toe = prx * 0.26;
-    s += stroke(`M${n(cx - toe)} ${n(cy + 0.1)} L${n(cx - toe)} ${n(cy + pry * 0.5)}`, PAL.creamDk, 0.65);
-    s += stroke(`M${n(cx + toe)} ${n(cy + 0.1)} L${n(cx + toe)} ${n(cy + pry * 0.5)}`, PAL.creamDk, 0.65);
+    if (FLUFF) {
+      // Two ARCS instead of straight dividers: the toe separation reads as soft
+      // fur creases rather than scratches, and they bow toward the middle the
+      // way toes actually split.
+      const toe = prx * 0.34;
+      const arc = (tx) => `M${n(tx)} ${n(cy - pry * 0.62)} ` +
+        `Q${n(tx + (tx < cx ? 0.55 : -0.55))} ${n(cy + pry * 0.05)} ${n(tx)} ${n(cy + pry * 0.72)}`;
+      s += stroke(arc(cx - toe), PAL.creamDk, 0.62, 'stroke-linecap="round"');
+      s += stroke(arc(cx + toe), PAL.creamDk, 0.62, 'stroke-linecap="round"');
+      // Paw pad: one soft pink ellipse sitting low on the paw, plus two small
+      // toe beans above it.
+      const padRX = prx * 0.30;
+      const padRY = pry * 0.26;
+      s += ellipse(cx, cy + pry * 0.36, padRX, padRY, PAL.pad, false, 'opacity="0.85"');
+      s += ellipse(cx - prx * 0.42, cy + pry * 0.02, padRX * 0.48, padRY * 0.48, PAL.pad, false, 'opacity="0.7"');
+      s += ellipse(cx + prx * 0.42, cy + pry * 0.02, padRX * 0.48, padRY * 0.48, PAL.pad, false, 'opacity="0.7"');
+    } else {
+      const toe = prx * 0.26;
+      s += stroke(`M${n(cx - toe)} ${n(cy + 0.1)} L${n(cx - toe)} ${n(cy + pry * 0.5)}`, PAL.creamDk, 0.65);
+      s += stroke(`M${n(cx + toe)} ${n(cy + 0.1)} L${n(cx + toe)} ${n(cy + pry * 0.5)}`, PAL.creamDk, 0.65);
+    }
     return s;
   }
 
@@ -885,17 +939,27 @@
     // carries the lean.
     const capOp = GEO_CUR.maskOp === undefined ? 0.5 : GEO_CUR.maskOp;
     const capSl = (GEO_CUR.maskSlant === undefined ? 0 : GEO_CUR.maskSlant);
+    const strength = GEO_CUR.maskStrength === undefined ? 1 : GEO_CUR.maskStrength;
     for (const side of [-1, 1]) {
+      // The two inner lobes run from high on the crown down toward the nose, so
+      // the cream between them is a wedge that narrows upward - that is the
+      // inverted-V mask. The extra eye lobe deepens the tan AROUND the eye so the
+      // boundary against the blaze stays legible at pet size.
       const lobes = [
-        [9.0, -12.0, 7.0, 4.6, 1.00],
-        [12.4, -6.6, 5.6, 3.8, 0.85],
-        [7.0, -4.0, 4.6, 2.8, 0.55],
+        [8.4, -13.0, 7.4, 4.8, 1.00 * strength],
+        [12.6, -7.0, 5.8, 4.0, 0.92 * strength],
+        [9.6, -2.6, 6.3, 4.6, 0.88 * strength],
+        [6.4, -3.6, 4.2, 2.6, 0.50 * strength],
       ];
-      for (const [lx, ly, lrx, lry, lw] of lobes) {
+      for (let li = 0; li < lobes.length; li++) {
+        const [lx, ly, lrx, lry, lw] = lobes[li];
         const ecx = HEAD.x + side * lx;
         const ecy = HEAD.y + ly;
         const rot = capSl ? ` transform="rotate(${n(capSl * side)} ${n(ecx)} ${n(ecy)})"` : '';
-        s += ellipse(ecx, ecy, lrx, lry, PAL.accent, false,
+        // the lobe that wraps the eye gets the darker tan, so the colour
+        // concentrates around the eye instead of washing evenly over the crown
+        const col = li === 2 ? PAL.accentDk : PAL.accent;
+        s += ellipse(ecx, ecy, lrx, lry, col, false,
           `opacity="${n(capOp * lw)}"${rot}`);
       }
     }
@@ -1238,13 +1302,18 @@
           // The reference eye is an OVAL (wider than tall) with the gold ring
           // visible all the way round, thicker on the outer side 闂?not a
           // circle with a crescent sliver of gold.
+          // Bigger and ROUND: the ring, iris and pupil now differ by a steady
+          // margin all the way round instead of being flattened ovals, and a
+          // third small sparkle sits opposite the main one so the eye reads as
+          // glossy rather than flat.
           const ix = ex + side * 0.25;
-          s2 += ellipse(ix, ey + 0.05, 4.85, 3.9, '#E0A850');
-          s2 += ellipse(ex - side * 0.45, ey, 4.3, 3.45, '#3C2418');
+          s2 += ellipse(ix, ey + 0.05, 5.55, 5.30, '#E0A850');
+          s2 += ellipse(ex - side * 0.35, ey, 4.95, 4.70, '#3C2418');
           s2 += `<g id="pupil${id}">`;
-          s2 += ellipse(ex, ey + 0.1, 3.05, 2.45, '#241408');
-          s2 += ellipse(ex - 1.25, ey - 1.15, 1.45, 1.05, PAL.white);
-          s2 += ellipse(ex + side * 1.35, ey + 1.0, 0.7, 0.5, PAL.white, false, 'opacity="0.92"');
+          s2 += ellipse(ex, ey + 0.1, 3.55, 3.30, '#241408');
+          s2 += ellipse(ex - 1.55, ey - 1.45, 1.75, 1.60, PAL.white);
+          s2 += ellipse(ex + side * 1.55, ey + 1.35, 0.85, 0.75, PAL.white, false, 'opacity="0.92"');
+          s2 += ellipse(ex + side * 2.05, ey - 1.75, 0.45, 0.42, PAL.white, false, 'opacity="0.80"');
           s2 += `</g>`;
           // Upper eyelid: a heavy dark arc over the top of the eye. The
           // reference has one on each eye and it is what gives the face its
@@ -1252,9 +1321,9 @@
           const lidW = GEO_CUR.eyelid === undefined ? 0 : GEO_CUR.eyelid;
           if (lidW > 0) {
             s2 += stroke(
-              `M${n(ex - side * 4.35)} ${n(ey - 0.55)} ` +
-              `Q${n(ex - side * 2.0)} ${n(ey - 3.75)} ${n(ex + side * 0.7)} ${n(ey - 3.35)} ` +
-              `Q${n(ex + side * 3.1)} ${n(ey - 3.05)} ${n(ex + side * 4.55)} ${n(ey - 0.35)}`,
+              `M${n(ex - side * 5.05)} ${n(ey - 0.65)} ` +
+              `Q${n(ex - side * 2.2)} ${n(ey - 4.85)} ${n(ex + side * 0.8)} ${n(ey - 4.35)} ` +
+              `Q${n(ex + side * 3.6)} ${n(ey - 3.95)} ${n(ex + side * 5.25)} ${n(ey - 0.40)}`,
               '#3C2418', lidW, 'opacity="0.95"'
             );
           }
@@ -1382,14 +1451,17 @@
   function build(scene, defs) {
     // tabby keeps the plain squircle; the long-haired breed gets a fur outline
     // built on top of the same curve, so ears/clips stay anchored
+    // GEO_CUR.furWave picks the smooth ripple; the tuft version stays for the
+    // pointed look. Wave mode also doubles the frequency and halves the height,
+    // so the two paths are not interchangeable at the same numbers.
+    const headSamples = squircleSamples(HEAD.x, HEAD.y, HEAD_RX, HEAD_RY, HEAD_K, HEAD_KB, 16);
     const headD = FLUFF
-      ? furOutline(
-          squircleSamples(HEAD.x, HEAD.y, HEAD_RX, HEAD_RY, HEAD_K, HEAD_KB, 16),
-          HEAD.x, HEAD.y, HEAD_RX, HEAD_RY, GEO_CUR.furAmp || 1.85, GEO_CUR.furCycles || 12,
-          true,   // smooth the neck so it flows into the body
-          0,
-          GEO_CUR.tracedHead === undefined ? null : GEO_CUR.tracedHead
-        )
+      ? (GEO_CUR.furWave
+          ? waveOutline(headSamples, HEAD.x, HEAD.y, HEAD_RX, HEAD_RY,
+              (GEO_CUR.furAmp || 1.85) * 0.5, (GEO_CUR.furCycles || 12) * 2, true, 0)
+          : furOutline(headSamples, HEAD.x, HEAD.y, HEAD_RX, HEAD_RY,
+              GEO_CUR.furAmp || 1.85, GEO_CUR.furCycles || 12, true, 0,
+              GEO_CUR.tracedHead === undefined ? null : GEO_CUR.tracedHead))
       : squircle(HEAD.x, HEAD.y, HEAD_RX, HEAD_RY, HEAD_K, HEAD_KB);
     // The mask clips to the SMOOTH head curve, not the wavy silhouette: the
     // reference's cap fades before the fur spikes, and clipping to the waves
@@ -1397,12 +1469,17 @@
     const clipHeadD = FLUFF
       ? squircle(HEAD.x, HEAD.y, HEAD_RX * 0.985, HEAD_RY * 0.985, HEAD_K, HEAD_KB)
       : headD;
+    const bodySmp = bodySamples(9);
     const bd = FLUFF
-      ? furOutline(bodySamples(9), G.cx, 64, 16, 15,
-                   GEO_CUR.bodyFurAmp === undefined ? (GEO_CUR.furAmp || 1.85) * 0.85 : GEO_CUR.bodyFurAmp,
-                   GEO_CUR.bodyFurCycles === undefined ? (GEO_CUR.furCycles || 12) + 2 : GEO_CUR.bodyFurCycles,
-                   true,   // smooth the ground contact so the base is not sawteeth
-                   GEO_CUR.bodyFurPhase || 0)
+      ? (GEO_CUR.furWave
+          ? waveOutline(bodySmp, G.cx, 64, 16, 15,
+              (GEO_CUR.bodyFurAmp === undefined ? (GEO_CUR.furAmp || 1.85) * 0.85 : GEO_CUR.bodyFurAmp) * 0.5,
+              (GEO_CUR.bodyFurCycles === undefined ? (GEO_CUR.furCycles || 12) + 2 : GEO_CUR.bodyFurCycles) * 2,
+              true, GEO_CUR.bodyFurPhase || 0)
+          : furOutline(bodySmp, G.cx, 64, 16, 15,
+              GEO_CUR.bodyFurAmp === undefined ? (GEO_CUR.furAmp || 1.85) * 0.85 : GEO_CUR.bodyFurAmp,
+              GEO_CUR.bodyFurCycles === undefined ? (GEO_CUR.furCycles || 12) + 2 : GEO_CUR.bodyFurCycles,
+              true, GEO_CUR.bodyFurPhase || 0))
       : bodyPath();
 
     defs.innerHTML =
