@@ -268,7 +268,7 @@
     fluff:  { headRX: 24.5, pawX: 7.0, pawRX: 5.2, pawRY: 3.5, headRY: 22.5, eyeDX: 8.4, eyeDY: -4.6, headK: 0.62, headKB: 0.80,
               // Body profile traced from the reference (shots/image_468075105331563.png):
               // a full barrel, widest at the chest, waist slightly in, hips and
-              // seated thighs bulging again, base flat 閳?NOT a pear. sh is the
+              // seated thighs bulging again, base flat 闁?NOT a pear. sh is the
               // shoulder half-width, waist/hip/baseHalf are the half-widths at
               // ~50%, ~75% and the very bottom of the body, all in art units.
               // Widths scaled x1.17 so the cat fills the frame like the reference
@@ -276,8 +276,8 @@
               sh: 19.5, waist: 26.5, hip: 24.5, baseHalf: 19.0, top: 40.0, haunch: 19.5, haunchR: 8.6,
               haunchShadeX: 6.0, haunchShadeY: 5.4, bottomInset: 6.0, bellyLift: 1.0, muzzleDY: 5.5,
               earScale: 1.25, earWide: 0.15, earOuter: 11.0, tailAngleOff: -28,
-              earBand: 1.0, eyelid: 0.9, furSmooth: 0, furWave: 0, tailTufts: 0, earTufts: 0, haunchFurAmp: 0.4, haunchFurCyc: 4, maskOp: 0.62, maskStrength: 1.0, tailYOff: 2.0, tailXOff: 5.0, earSkirtFlare: 3.2, earPatchW: 5.5, earPatchH: 13, furTex: 0, bodyFurAmp: 2.6, bodyFurCycles: 24, bodyFurPhase: 0, tuftDroop: 0.0, tuftRise: 0.40, tuftFall: 0.18, tuftVar: 0.0, maskSlant: 28, tracedBody: null, tracedHead: null, tailOverlap: 0, fringe: 0, bodyTex: 0,
-              furAmp: 2.8, furCycles: 22, tailLen: 12.0, tailCurve: [-0.42, -0.18], outlineW: 1.0, tailR0: 7.5, tailTaper: 0.8, tailRoot: 0.55, tailWaist: 0.0, tailWaistAt: 0.20, tailTipAt: 0.72, tailTipRag: 1.0, tailTipTeeth: 4, tailRimFrom: 0.30 },
+              earBand: 1.0, eyelid: 0.9, furSmooth: 0, furWave: 0, tailTufts: 0, earTufts: 0, haunchFurAmp: 0.4, haunchFurCyc: 4, maskOp: 0.78, maskStrength: 1.1, tailYOff: 2.0, tailXOff: 5.0, earSkirtFlare: 3.2, earPatchW: 5.5, earPatchH: 13, furTex: 0, bodyFurAmp: 2.6, bodyFurCycles: 24, bodyFurPhase: 0, tuftDroop: 0.0, tuftRise: 0.40, tuftFall: 0.18, tuftVar: 0.0, maskSlant: 28, tracedBody: null, tracedHead: null, tailOverlap: 0, fringe: 0, bodyTex: 0.18,
+              furAmp: 2.8, furCycles: 22, tailLen: 12.0, tailCurve: [-0.42, -0.18], outlineW: 1.0, tailR0: 7.5, tailTaper: 0.8, tailRoot: 0.55, tailWaist: 0.0, tailWaistAt: 0.20, tailTipAt: 0.72, tailTipRag: 1.0, tailTipTeeth: 4, tailRimFrom: 0.30, tailRim: 1.4, tailSegs: 20 },
   };
 
   const BODY = { x: G.cx, y: G.ground + G.bodyY };
@@ -923,6 +923,13 @@
       s += `<path d="${earOutline(side)}" fill="none" stroke="${PAL.earEdge || PAL.accent}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>`;
       s += `<path d="${earInnerPath(side, 0.78)}" fill="${PAL.fur}"/>`;
       s += `<path d="${earInnerPath(side, 0.78)}" fill="${PAL.earIn}"/>`;
+      // White fur wisps inside the ear: the reference has a large pale area in
+      // the upper ear, not thin lines. Draw it as a filled shape (the inner ear
+      // shrunk further) in a near-white cream, so it reads as light fur catching
+      // the light rather than as strokes.
+      if (GEO_CUR.earWisps === undefined ? 1 : GEO_CUR.earWisps) {
+        s += `<path d="${earInnerPath(side, 0.52)}" fill="#FFF5EC" opacity="0.7"/>`;
+      }
       // extra weight on the OUTER edge only, where the reference is darkest
       const bw = GEO_CUR.earBand === undefined ? 0 : GEO_CUR.earBand;
       if (bw > 0) s += `<g clip-path="url(#clip-ear-${side > 0 ? 'r' : 'l'})"><path d="${earOuterBand(side, bw)}" fill="${PAL.earEdge || PAL.accent}"/></g>`;
@@ -968,37 +975,41 @@
     const y = (dy) => n(HEAD.y + dy);
     let s = `<g clip-path="url(#clip-head)">`;
 
-    // Layer 1: the two tan masses either side of the blaze. The reference's are
-    // SLANTED - each runs from high on the crown down toward the outer corner of
-    // the eye - so they are drawn as rotated lobes rather than one symmetric cap.
-    // Rotating only the faint wash below was invisible; the solid mass is what
-    // carries the lean.
+    // Layer 1: the inverted-V mask. The reference has a continuous dark tan
+    // mass that runs from the crown down each side of the face, wrapping around
+    // the eyes, with a cream blaze wedge between them that narrows toward the
+    // nose. Built as overlapping ellipses at high opacity so they read as one
+    // solid shape rather than scattered dots.
     const capOp = GEO_CUR.maskOp === undefined ? 0.5 : GEO_CUR.maskOp;
     const capSl = (GEO_CUR.maskSlant === undefined ? 0 : GEO_CUR.maskSlant);
     const strength = GEO_CUR.maskStrength === undefined ? 1 : GEO_CUR.maskStrength;
     for (const side of [-1, 1]) {
-      // The two inner lobes run from high on the crown down toward the nose, so
-      // the cream between them is a wedge that narrows upward - that is the
-      // inverted-V mask. The extra eye lobe deepens the tan AROUND the eye so the
-      // boundary against the blaze stays legible at pet size.
+      // [dx, dy, rx, ry, weight] - weight scales opacity
       const lobes = [
-        [8.4, -13.0, 7.4, 4.8, 1.00 * strength],
-        [12.6, -7.0, 5.8, 4.0, 0.92 * strength],
-        [9.6, -2.6, 6.3, 4.6, 0.88 * strength],
-        [6.4, -3.6, 4.2, 2.6, 0.50 * strength],
+        // crown: wide, connects across the top
+        [7.0, -14.0, 9.0, 5.5, 1.00],
+        // upper cheek: the main mass beside the eye
+        [10.5, -8.0, 7.5, 5.5, 0.95],
+        // eye wrap: darker, tighter around the eye
+        [8.5, -3.0, 7.0, 5.0, 0.90],
+        // lower cheek: fades toward the muzzle
+        [6.0, 1.0, 5.0, 3.5, 0.55],
       ];
       for (let li = 0; li < lobes.length; li++) {
         const [lx, ly, lrx, lry, lw] = lobes[li];
         const ecx = HEAD.x + side * lx;
         const ecy = HEAD.y + ly;
         const rot = capSl ? ` transform="rotate(${n(capSl * side)} ${n(ecx)} ${n(ecy)})"` : '';
-        // the lobe that wraps the eye gets the darker tan, so the colour
-        // concentrates around the eye instead of washing evenly over the crown
+        // eye-wrap lobe uses the darker accent for depth
         const col = li === 2 ? PAL.accentDk : PAL.accent;
-        s += ellipse(ecx, ecy, lrx, lry, col, false,
-          `opacity="${n(capOp * lw)}"${rot}`);
+        s += ellipse(ecx, ecy, lrx * strength, lry * strength, col, false,
+          `opacity="${n(Math.min(1, capOp * lw * 1.3))}"${rot}`);
       }
     }
+    // Crown bridge: connects the two sides across the top so the mask reads as
+    // one continuous shape, not two separate patches.
+    s += ellipse(HEAD.x, HEAD.y - 15.5, 6.0 * strength, 3.5 * strength, PAL.accent, false,
+      `opacity="${n(capOp * 0.7)}"`);
 
     // Feathered lower edge of the cap: alternating scallops that dip below the
     // solid band so the boundary breaks up instead of forming an arc.
@@ -1438,7 +1449,7 @@
     return s;
   }
 
-  const TAIL_SEGMENTS = 14;
+  const TAIL_SEGMENTS = GEO_CUR && GEO_CUR.tailSegs ? GEO_CUR.tailSegs : 14;
 
   /* Tail radius per segment. The pointed breed's plume tapers and its edge is
    * scalloped (alternating +- so the silhouette reads as fur rather than a
@@ -1472,7 +1483,9 @@
     // which is exactly why the old version read as a flat paddle: draw an
     // outline-coloured circle per segment underneath, then the coat circles on
     // top, and the silhouette follows the taper automatically.
-    const rim = PATTERN === 'points' ? 0.78 : 0.8;
+    const rim = PATTERN === 'points'
+      ? (GEO_CUR.tailRim === undefined ? 1.2 : GEO_CUR.tailRim)
+      : 0.8;
     // The rim is skipped over the first stretch of the tail. That part is behind
     // the body, and its dark ring was being cut off by the body's silhouette -
     // a stub of outline that made the tail read as stuck on the side rather than
