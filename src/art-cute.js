@@ -102,7 +102,7 @@
     sh: 9.4, hip: 15.4, top: 52.5, haunch: 13.0, haunchR: 6.6,
     haunchShadeX: 4.6, haunchShadeY: 4.3,
     tailLen: 11.45, tailAngleOff: 5.22, tailRimFrom: 0, tailPlainFrom: 0,
-    outlineW: 0.8,
+    tailShadeFrom: 0.52, tailShade: 0.5, outlineW: 0.8,
   };
 
   function checkFrozenGEO() {
@@ -188,6 +188,8 @@
                * bands out of the buried stretch: they used to land exactly on the
                * junction and read as the tail lying on top of the body. */
               tailLen: 11.45, tailAngleOff: 5.22, tailRimFrom: 0, tailPlainFrom: 0,
+              // the tail is in the body's shade over this stretch (0..1 of its length)
+              tailShadeFrom: 0.52, tailShade: 0.5,
               // 0.8 matches the reference: its contour is 4.5 px on an 807 px cat
               // (0.39 art units), and paint-order="stroke" shows only the outer
               // half of the stroke, so 0.8 gives a 0.40 unit visible line.
@@ -579,7 +581,7 @@
    * scalloped (alternating +- so the silhouette reads as fur rather than a
    * smooth tube). */
   function tailRadiusAt(i, t) {
-    return 2.95 - t * 0.65;
+    return 2.30 - t * 0.35;
     let base = (GEO_CUR.tailR0 || 5.5) - t * (GEO_CUR.tailTaper || 1.15);
     // `tailWaist` pulls the MIDDLE of the plume in. The reference's tail is not a
     // linear taper: it is wide where it leaves the hip, narrows through the
@@ -631,7 +633,6 @@
     for (let i = 0; i < TAIL_SEGMENTS; i++) {
       const t = i / (TAIL_SEGMENTS - 1);
       const r = tailRadiusAt(i, t);
-      const band = Math.floor(i / 1.7) % 3;
       // The base of the tail uses the plain coat colour, with no stripe and no
       // rim. Its first stripe band used to land right where the tail leaves the
       // hip, so a dark blob sat exactly on the junction and read as the tail
@@ -642,11 +643,37 @@
       let core;
       if (t < plainFrom) core = PAL.fur;
       else if (i >= TAIL_SEGMENTS - 2) core = PAL.cream;
-      else core = band === 1 ? PAL.stripe : PAL.fur;
+      else core = i % 2 === 0 ? PAL.stripe : PAL.fur;
+      // Contact shadow: the body stands in front of the tail, so the stretch of
+      // tail nearest to it is in the body's shade. A contour line alone was not
+      // enough - the eye kept reading the tail as lying on the hip - but a
+      // gradient that darkens toward the body states the depth directly. The
+      // darkening is a circle slightly smaller than the segment, so it can never
+      // spill past the tail's silhouette onto the background.
+      const shadeFrom = GEO_CUR.tailShadeFrom === undefined ? 0.52 : GEO_CUR.tailShadeFrom;
+      const shadeAmt = GEO_CUR.tailShade === undefined ? 0.5 : GEO_CUR.tailShade;
+      if (t < shadeFrom && shadeAmt > 0) {
+        const k = 1 - t / shadeFrom;              // 1 at the root -> 0 at shadeFrom
+        core = mixHex(core, PAL.outlineDk, shadeAmt * k * k);
+      }
       s += `<g id="tailSeg${i}"><circle r="${n(r)}" fill="${core}"/>`;
       s += `</g>`;
     }
     return s;
+  }
+
+  /* Blend two #rrggbb colours. Used for the tail's contact shadow, where the
+   * darkening has to follow the segment's own colour (stripe or fur). */
+  function mixHex(a, b, k) {
+    const pa = parseInt(a.slice(1), 16);
+    const pb = parseInt(b.slice(1), 16);
+    const out = [];
+    for (let sh = 16; sh >= 0; sh -= 8) {
+      const ca = (pa >> sh) & 255;
+      const cb = (pb >> sh) & 255;
+      out.push(Math.round(ca + (cb - ca) * k));
+    }
+    return '#' + out.map((v) => (v < 16 ? '0' : '') + v.toString(16)).join('');
   }
 
   // ---------------------------------------------------------------- assemble
