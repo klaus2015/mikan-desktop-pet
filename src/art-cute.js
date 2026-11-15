@@ -1,4 +1,4 @@
-/* Mikan 闂?reference-matched chibi rig.
+﻿/* Mikan 闂?reference-matched chibi rig.
  *
  * Proportions are taken from measurements of shots/image_*.png, normalized by
  * the cat's total height H (ear tip to ground):
@@ -268,7 +268,7 @@
     fluff:  { headRX: 24.5, pawX: 7.0, pawRX: 5.2, pawRY: 3.5, headRY: 22.5, eyeDX: 8.4, eyeDY: -4.6, headK: 0.62, headKB: 0.80,
               // Body profile traced from the reference (shots/image_468075105331563.png):
               // a full barrel, widest at the chest, waist slightly in, hips and
-              // seated thighs bulging again, base flat 闁?NOT a pear. sh is the
+              // seated thighs bulging again, base flat 闂?NOT a pear. sh is the
               // shoulder half-width, waist/hip/baseHalf are the half-widths at
               // ~50%, ~75% and the very bottom of the body, all in art units.
               // Widths scaled x1.17 so the cat fills the frame like the reference
@@ -276,8 +276,8 @@
               sh: 19.5, waist: 26.5, hip: 24.5, baseHalf: 19.0, top: 40.0, haunch: 19.5, haunchR: 8.6,
               haunchShadeX: 6.0, haunchShadeY: 5.4, bottomInset: 6.0, bellyLift: 1.0, muzzleDY: 5.5,
               earScale: 1.25, earWide: 0.15, earOuter: 11.0, tailAngleOff: -28,
-              earBand: 1.0, eyelid: 0.9, furSmooth: 0, furWave: 0, tailTufts: 0, earTufts: 0, haunchFurAmp: 0.4, haunchFurCyc: 4, maskOp: 0.78, maskStrength: 1.1, tailYOff: 2.0, tailXOff: 5.0, earSkirtFlare: 3.2, earPatchW: 5.5, earPatchH: 13, furTex: 0, bodyFurAmp: 2.6, bodyFurCycles: 24, bodyFurPhase: 0, tuftDroop: 0.0, tuftRise: 0.40, tuftFall: 0.18, tuftVar: 0.0, maskSlant: 28, tracedBody: null, tracedHead: null, tailOverlap: 0, fringe: 0, bodyTex: 0.18,
-              furAmp: 2.8, furCycles: 22, tailLen: 12.0, tailCurve: [-0.42, -0.18], outlineW: 1.0, tailR0: 7.5, tailTaper: 0.8, tailRoot: 0.55, tailWaist: 0.0, tailWaistAt: 0.20, tailTipAt: 0.72, tailTipRag: 1.0, tailTipTeeth: 4, tailRimFrom: 0.30, tailRim: 1.4, tailSegs: 20 },
+              earBand: 1.0, eyelid: 0.9, furSmooth: 0, furWave: 0, tailTufts: 0, earTufts: 0, haunchFurAmp: 0, haunchFurCyc: 4, maskOp: 0.78, maskStrength: 1.1, tailYOff: 2.0, tailXOff: 5.0, earSkirtFlare: 3.2, earPatchW: 5.5, earPatchH: 13, furTex: 0, bodyFurAmp: 2.5, bodyFurCycles: 18, bodyFurPhase: 0, tuftDroop: 0.15, tuftRise: 0.40, tuftFall: 0.18, tuftVar: 0.0, maskSlant: 28, tracedBody: null, tracedHead: null, tailOverlap: 0, fringe: 0, bodyTex: 0.18,
+              furAmp: 2.5, furCycles: 18, tailLen: 12.0, tailCurve: [-0.42, -0.18], outlineW: 1.0, tailR0: 4.2, tailTaper: 1.2, tailRoot: 0.55, tailWaist: 0.0, tailWaistAt: 0.20, tailTipAt: 0.72, tailTipRag: 1.0, tailTipTeeth: 4, tailRimFrom: 0.30, tailRim: 0.35, tailSegs: 20 },
   };
 
   const BODY = { x: G.cx, y: G.ground + G.bodyY };
@@ -1194,20 +1194,19 @@
 
   /* Black blob covering the head's outline under one ear's base. */
   function earNotch(side) {
-    // Where the head's outline is cut away under one ear. It has to be generous:
-    // the ear rotates about a pivot on the head's surface, so the outline it
-    // uncovers when it flicks lies several units from the base. 8 x 12 covered
-    // only the middle of the base and left a stub at the mask's edge that showed
-    // as a stray line beside the rim in every rotating pose. 22 x 18 swallows it.
-    // A notch this size does not thin the head's silhouette: everything it
-    // removes is under the ear, which draws its own rim over the gap.
+    // Where the head's outline is cut away under one ear. The notch must cover
+    // the ear's base (so the head's line doesn't show through when the ear
+    // rotates) but NOT reach up to the crown, or the top of the head loses its
+    // outline entirely. The ellipse is centred below the ear base and kept short
+    // vertically so it only eats the junction, not the crown.
     const { o, i } = earEdges(side);
     const cx = (o.x + i.x) / 2;
-    const cy = Math.max(o.y, i.y);
+    const baseY = Math.max(o.y, i.y);
     const spread = Math.abs(o.x - i.x) / 2
-      + (GEO_CUR.earNotchW === undefined ? 22.0 : GEO_CUR.earNotchW);
-    const depth = GEO_CUR.earNotchH === undefined ? 18.0 : GEO_CUR.earNotchH;
-    return `<ellipse cx="${n(cx)}" cy="${n(cy + depth * 0.15)}" rx="${n(spread)}" ry="${n(depth)}" fill="black"/>`;
+      + (GEO_CUR.earNotchW === undefined ? 8.0 : GEO_CUR.earNotchW);
+    const depth = GEO_CUR.earNotchH === undefined ? 7.0 : GEO_CUR.earNotchH;
+    // centre the ellipse BELOW the base so it covers the junction but not the crown
+    return `<ellipse cx="${n(cx)}" cy="${n(baseY + depth * 0.35)}" rx="${n(spread)}" ry="${n(depth)}" fill="black"/>`;
   }
 
   /* A single small fur bump sitting ON the silhouette.
