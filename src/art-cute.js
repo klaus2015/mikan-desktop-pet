@@ -1,4 +1,4 @@
-﻿/* Mikan 闂?reference-matched chibi rig.
+/* Mikan 闂?reference-matched chibi rig.
  *
  * Proportions are taken from measurements of shots/image_*.png, normalized by
  * the cat's total height H (ear tip to ground):
@@ -62,26 +62,26 @@
       eye: 'gold',
       geo: 'fluff',
       pal: {
-        outline:  '#8A6248',
-        outlineDk:'#6E4A32',
-        fur:      '#FDF3E7',   // cream coat, sampled from the reference
-        furDk:    '#EFE1CE',
-        furLt:    '#FFFCF7',
-        cream:    '#FFFFFF',
-        // the reference's chest is a warm cream, not white: a pure-white belly
-        // ellipse reads as a pasted-on highlight
-        creamWarm: '#FCF0E4',
-        creamDk:  '#F3E9DC',
-        tan:      '#EADCCB',
-        accent:   '#C89C78',   // the tan-brown points
-        accentDk: '#AF8560',
-        earEdge:  '#78543C',   // reference ears: dark edge, pink centre
-        stripe:   '#C89C78',
-        stripeDk: '#AF8560',
-        nose:     '#F09A9A',
-        earIn:    '#F0B4AC',
+        // Sampled from shots/image_1794744441443_094jpc.png (tools/extract_newref.py)
+        outline:  '#78553E',   // measured outline stroke
+        outlineDk:'#5E3F2C',
+        fur:      '#F9EEDF',   // measured body cream
+        furDk:    '#EEE0CC',
+        furLt:    '#FDF8F0',
+        cream:    '#FFFDFA',
+        creamWarm: '#F9EEDF',
+        creamDk:  '#EDDFCA',
+        tan:      '#E8DACA',
+        accent:   '#CFB196',   // measured mask tan
+        accentDk: '#BC9979',
+        earEdge:  '#78553E',
+        stripe:   '#CFB196',
+        stripeDk: '#BC9979',
+        nose:     '#E88A8A',
+        earIn:    '#EBB0A4',   // measured ear pink
         mouth:    '#4A2A22',
-        blush:    '#F7A9A0',
+        blush:    '#F0A69C',
+        tailBrown:'#CCA681',   // measured tail colour
       },
     },
   };
@@ -218,10 +218,19 @@
     ],
   };
 
-  /* Smooth body contour defined by hand-placed control points
-   * matched to the reference painting. Used when useRefContour is set. */
-  const REF_BODY_D = "M45.00 16.00 C46.83 16.00 54.42 16.92 56.00 17.50 C57.58 18.08 62.92 21.88 64.00 23.00 C65.08 24.12 68.33 29.67 69.00 31.00 C69.67 32.33 71.67 37.67 72.00 39.00 C72.33 40.33 73.17 45.75 73.00 47.00 C72.83 48.25 70.08 52.83 70.00 54.00 C69.92 55.17 71.75 59.92 72.00 61.00 C72.25 62.08 73.33 66.00 73.00 67.00 C72.67 68.00 69.25 72.12 68.00 73.00 C66.75 73.88 59.92 77.00 58.00 77.50 C56.08 78.00 47.17 79.00 45.00 79.00 C42.83 79.00 33.92 78.00 32.00 77.50 C30.08 77.00 23.25 73.88 22.00 73.00 C20.75 72.12 17.33 68.00 17.00 67.00 C16.67 66.00 17.75 62.08 18.00 61.00 C18.25 59.92 20.08 55.17 20.00 54.00 C19.92 52.83 17.17 48.25 17.00 47.00 C16.83 45.75 17.67 40.33 18.00 39.00 C18.33 37.67 20.33 32.33 21.00 31.00 C21.67 29.67 24.92 24.12 26.00 23.00 C27.08 21.88 32.42 18.08 34.00 17.50 C35.58 16.92 43.17 16.00 45.00 16.00 Z";
-  const REF_BODY_SAMPLES = [[45.00, 16.00], [45.93, 16.04], [47.27, 16.15], [48.87, 16.32], [50.59, 16.53], [52.31, 16.77], [53.87, 17.02], [55.15, 17.27], [56.00, 17.50], [56.75, 17.86], [57.76, 18.45], [58.94, 19.20], [60.19, 20.05], [61.41, 20.92], [62.52, 21.75], [63.41, 22.47], [64.00, 23.00], [64.50, 23.61], [65.14, 24.54], [65.88, 25.67], [66.65, 26.92], [67.41, 28.18], [68.09, 29.35], [68.64, 30.32], [69.00, 31.00], [69.31, 31.67], [69.70, 32.62], [70.16, 33.77], [70.63, 35.00], [71.08, 36.23], [71.49, 37.38], [71.80, 38.33], [72.00, 39.00], [72.14, 39.67], [72.32, 40.64], [72.51, 41.79], [72.69, 43.03], [72.85, 44.27], [72.96, 45.41], [73.02, 46.35], [73.00, 47.00], [72.83, 47.61], [72.47, 48.46], [72.00, 49.46], [71.47, 50.53], [70.94, 51.60], [70.48, 52.59], [70.14, 53.41], [70.00, 54.00], [70.05, 54.59], [70.24, 55.44], [70.53, 56.44], [70.88, 57.53], [71.24, 58.62], [71.57, 59.62], [71.84, 60.44], [72.00, 61.00], [72.13, 61.53], [72.31, 62.25], [72.51, 63.11], [72.72, 64.03], [72.89, 64.95], [73.02, 65.79], [73.06, 66.50], [73.00, 67.00], [72.74, 67.51], [72.26, 68.24], [71.60, 69.11], [70.84, 70.05], [70.04, 70.98], [69.26, 71.83], [68.56, 72.53], [68.00, 73.00], [67.29, 73.43], [66.18, 74.00], [64.79, 74.68], [63.25, 75.39], [61.68, 76.09], [60.20, 76.71], [58.93, 77.20], [58.00, 77.50], [56.98, 77.71], [55.46, 77.95], [53.62, 78.19], [51.59, 78.44], [49.56, 78.66], [47.68, 78.84], [46.10, 78.96], [45.00, 79.00], [43.90, 78.96], [42.32, 78.84], [40.44, 78.66], [38.41, 78.44], [36.38, 78.19], [34.54, 77.95], [33.02, 77.71], [32.00, 77.50], [31.07, 77.20], [29.80, 76.71], [28.32, 76.09], [26.75, 75.39], [25.21, 74.68], [23.82, 74.00], [22.71, 73.43], [22.00, 73.00], [21.44, 72.53], [20.74, 71.83], [19.96, 70.98], [19.16, 70.05], [18.40, 69.11], [17.74, 68.24], [17.26, 67.51], [17.00, 67.00], [16.94, 66.50], [16.98, 65.79], [17.11, 64.95], [17.28, 64.03], [17.49, 63.11], [17.69, 62.25], [17.87, 61.53], [18.00, 61.00], [18.16, 60.44], [18.43, 59.62], [18.76, 58.62], [19.12, 57.53], [19.47, 56.44], [19.76, 55.44], [19.95, 54.59], [20.00, 54.00], [19.86, 53.41], [19.52, 52.59], [19.06, 51.60], [18.53, 50.53], [18.00, 49.46], [17.53, 48.46], [17.17, 47.61], [17.00, 47.00], [16.98, 46.35], [17.04, 45.41], [17.15, 44.27], [17.31, 43.03], [17.49, 41.79], [17.68, 40.64], [17.86, 39.67], [18.00, 39.00], [18.20, 38.33], [18.51, 37.38], [18.92, 36.23], [19.37, 35.00], [19.84, 33.77], [20.29, 32.62], [20.69, 31.67], [21.00, 31.00], [21.36, 30.32], [21.91, 29.35], [22.59, 28.18], [23.35, 26.92], [24.12, 25.67], [24.86, 24.54], [25.50, 23.61], [26.00, 23.00], [26.59, 22.47], [27.48, 21.75], [28.59, 20.92], [29.81, 20.05], [31.06, 19.20], [32.24, 18.45], [33.25, 17.86], [34.00, 17.50], [34.85, 17.27], [36.13, 17.02], [37.69, 16.77], [39.41, 16.53], [41.13, 16.32], [42.73, 16.15], [44.07, 16.04], [45.00, 16.00]];
+  /* Ragdoll silhouette measured off shots/image_1794744441443_094jpc.png
+   * (tools/extract_newref.py). That reference is a clean vector illustration
+   * with one smooth outline and no fur tufts, so these are plain beziers with
+   * nothing added on top. Half-widths in art units: head widest 21.7 at
+   * y=37, neck narrowest 16.4 at y=47.5, body widest 20.4 at y=68.5.
+   * REF_HEAD_D is closed (its chin hides under the body's fill).
+   * REF_BODY_D2 is the closed fill; REF_BODY_STROKE is the same outline left
+   * open across the top, because the body draws over the head and a closed
+   * top edge showed as a horizontal line across the neck. */
+  const REF_HEAD_D = "M45.00 14.60 C46.65 14.60 54.59 14.99 56.00 15.10 C57.41 15.21 63.21 15.76 63.80 16.10 C64.39 16.44 63.92 19.08 63.90 19.60 C63.88 20.12 63.48 22.58 63.50 23.10 C63.52 23.62 63.99 26.08 64.10 26.60 C64.20 27.12 64.76 29.48 64.90 30.00 C65.04 30.52 65.86 32.98 66.00 33.50 C66.14 34.02 66.78 36.48 66.70 37.00 C66.62 37.52 65.21 39.98 64.90 40.50 C64.59 41.02 62.85 43.51 62.60 44.00 C62.35 44.49 61.65 46.55 61.60 47.00 C61.55 47.45 62.20 49.62 62.00 50.00 C61.80 50.38 60.27 51.77 59.00 52.00 C57.73 52.23 47.10 53.00 45.00 53.00 C42.90 53.00 32.27 52.23 31.00 52.00 C29.73 51.77 28.20 50.38 28.00 50.00 C27.80 49.62 28.45 47.45 28.40 47.00 C28.35 46.55 27.65 44.49 27.40 44.00 C27.15 43.51 25.41 41.02 25.10 40.50 C24.79 39.98 23.38 37.52 23.30 37.00 C23.22 36.48 23.86 34.02 24.00 33.50 C24.14 32.98 24.96 30.52 25.10 30.00 C25.24 29.48 25.79 27.12 25.90 26.60 C26.00 26.08 26.48 23.62 26.50 23.10 C26.52 22.58 26.12 20.12 26.10 19.60 C26.08 19.08 25.61 16.44 26.20 16.10 C26.79 15.76 32.59 15.21 34.00 15.10 C35.41 14.99 43.35 14.60 45.00 14.60 Z";
+  const REF_HEAD_STROKE = "M27.40 44.00 C27.05 43.48 25.41 41.02 25.10 40.50 C24.79 39.98 23.38 37.52 23.30 37.00 C23.22 36.48 23.86 34.02 24.00 33.50 C24.14 32.98 24.96 30.52 25.10 30.00 C25.24 29.48 25.79 27.12 25.90 26.60 C26.00 26.08 26.48 23.62 26.50 23.10 C26.52 22.58 26.12 20.12 26.10 19.60 C26.08 19.08 25.61 16.44 26.20 16.10 C26.79 15.76 32.59 15.21 34.00 15.10 C35.41 14.99 43.35 14.60 45.00 14.60 C46.65 14.60 54.59 14.99 56.00 15.10 C57.41 15.21 63.21 15.76 63.80 16.10 C64.39 16.44 63.92 19.08 63.90 19.60 C63.88 20.12 63.48 22.58 63.50 23.10 C63.52 23.62 63.99 26.08 64.10 26.60 C64.20 27.12 64.76 29.48 64.90 30.00 C65.04 30.52 65.86 32.98 66.00 33.50 C66.14 34.02 66.78 36.48 66.70 37.00 C66.62 37.52 65.21 39.98 64.90 40.50 C64.59 41.02 62.95 43.48 62.60 44.00";
+  const REF_BODY_D2 = "M33.00 42.50 C31.69 45.03 26.00 69.83 25.30 72.00 C24.60 74.17 24.65 69.08 24.60 68.50 C24.55 67.92 24.63 65.58 24.70 65.00 C24.77 64.42 25.21 62.08 25.40 61.50 C25.59 60.92 26.77 58.58 27.00 58.00 C27.23 57.42 28.03 55.08 28.10 54.50 C28.18 53.92 27.86 51.58 27.90 51.00 C27.94 50.42 28.64 48.08 28.60 47.50 C28.56 46.92 27.63 41.75 27.40 44.00 C27.17 46.25 25.87 71.72 25.80 74.50 C25.73 77.28 26.17 77.01 26.60 77.40 C27.03 77.79 29.47 79.03 31.00 79.20 C32.53 79.38 42.67 79.50 45.00 79.50 C47.33 79.50 57.47 79.38 59.00 79.20 C60.53 79.03 62.97 77.79 63.40 77.40 C63.83 77.01 64.27 77.28 64.20 74.50 C64.13 71.72 62.83 46.25 62.60 44.00 C62.37 41.75 61.44 46.92 61.40 47.50 C61.36 48.08 62.06 50.42 62.10 51.00 C62.14 51.58 61.82 53.92 61.90 54.50 C61.98 55.08 62.77 57.42 63.00 58.00 C63.23 58.58 64.41 60.92 64.60 61.50 C64.79 62.08 65.23 64.42 65.30 65.00 C65.37 65.58 65.45 67.92 65.40 68.50 C65.35 69.08 65.40 74.17 64.70 72.00 C64.00 69.83 58.31 45.03 57.00 42.50 C55.69 39.97 50.00 41.68 49.00 41.60 C48.00 41.52 45.67 41.50 45.00 41.50 C44.33 41.50 42.00 41.52 41.00 41.60 C40.00 41.68 34.31 39.97 33.00 42.50 Z";
+  const REF_BODY_STROKE = "M27.40 44.00 C27.58 44.52 28.56 46.98 28.60 47.50 C28.64 48.02 27.94 50.48 27.90 51.00 C27.86 51.52 28.17 53.98 28.10 54.50 C28.03 55.02 27.20 57.48 27.00 58.00 C26.80 58.52 25.57 60.98 25.40 61.50 C25.23 62.02 24.76 64.47 24.70 65.00 C24.64 65.53 24.55 67.97 24.60 68.50 C24.65 69.03 25.21 71.55 25.30 72.00 C25.39 72.45 25.70 74.09 25.80 74.50 C25.90 74.91 26.21 77.05 26.60 77.40 C26.99 77.75 29.62 79.04 31.00 79.20 C32.38 79.36 42.90 79.50 45.00 79.50 C47.10 79.50 57.62 79.36 59.00 79.20 C60.38 79.04 63.01 77.75 63.40 77.40 C63.79 77.05 64.10 74.91 64.20 74.50 C64.30 74.09 64.61 72.45 64.70 72.00 C64.79 71.55 65.36 69.03 65.40 68.50 C65.45 67.97 65.36 65.53 65.30 65.00 C65.24 64.47 64.77 62.02 64.60 61.50 C64.43 60.98 63.20 58.52 63.00 58.00 C62.80 57.48 61.97 55.02 61.90 54.50 C61.83 53.98 62.14 51.52 62.10 51.00 C62.06 50.48 61.36 48.02 61.40 47.50 C61.44 46.98 62.42 44.52 62.60 44.00";
 
   function tracedRadius(tr, deg) {
     const f = (((deg - 0) % 360) + 360) % 360;
@@ -270,19 +279,25 @@
     smooth: { headRX: 21.0, eyeDX: 6.8, eyeDY: -1.0, headRY: 17.5, headK: 0.60, headKB: 0.66,
               sh: 9.4, hip: 15.4, top: 52.5, haunch: 13.0, haunchR: 6.6,
               haunchShadeX: 4.6, haunchShadeY: 4.3 },
-    fluff:  { headRX: 24.5, pawX: 7.0, pawRX: 5.2, pawRY: 3.5, headRY: 22.5, eyeDX: 8.4, eyeDY: -4.6, headK: 0.62, headKB: 0.80,
-              // Body profile traced from the reference (shots/image_468075105331563.png):
-              // a full barrel, widest at the chest, waist slightly in, hips and
-              // seated thighs bulging again, base flat 闂?NOT a pear. sh is the
-              // shoulder half-width, waist/hip/baseHalf are the half-widths at
-              // ~50%, ~75% and the very bottom of the body, all in art units.
-              // Widths scaled x1.17 so the cat fills the frame like the reference
-              // (the first pass came out too narrow: asp 0.84 vs the ref's 0.98).
-              sh: 19.5, waist: 26.5, hip: 24.5, baseHalf: 19.0, top: 40.0, haunch: 19.5, haunchR: 8.6,
-              haunchShadeX: 6.0, haunchShadeY: 5.4, bottomInset: 6.0, bellyLift: 1.0, muzzleDY: 5.5,
-              earScale: 1.25, earWide: 0.15, earOuter: 11.0, tailAngleOff: -28,
-              earBand: 1.0, eyelid: 0.9, furSmooth: 0, furWave: 0, tailTufts: 0, earTufts: 0, haunchFurAmp: 0, haunchFurCyc: 4, maskOp: 0.78, maskStrength: 1.1, tailYOff: 2.0, tailXOff: 5.0, earSkirtFlare: 3.2, earPatchW: 5.5, earPatchH: 13, furTex: 0, bodyFurAmp: 2.5, bodyFurCycles: 18, bodyFurPhase: 0, tuftDroop: 0.15, tuftRise: 0.40, tuftFall: 0.18, tuftVar: 0.0, maskSlant: 28, tracedBody: null, tracedHead: null, tailOverlap: 0, fringe: 0, bodyTex: 0.18,
-              furAmp: 2.5, furCycles: 18, tailLen: 12.0, tailCurve: [-0.42, -0.18], outlineW: 1.0, tailR0: 4.2, tailTaper: 1.2, tailRoot: 0.55, tailWaist: 0.0, tailWaistAt: 0.20, tailTipAt: 0.72, tailTipRag: 1.0, tailTipTeeth: 4, tailRimFrom: 0.30, tailRim: 0.35, tailSegs: 20 },
+    fluff:  { headRX: 21.7, pawX: 11.2, pawRX: 5.2, pawRY: 3.8, headRY: 22.5, eyeDX: 8.0, eyeDY: -4.8, headK: 0.62, headKB: 0.80,
+              // The torso silhouette comes from REF_BODY_D2 (a bezier measured off
+              // the reference), so these width params are only fallbacks. They still
+              // matter for the haunch lobes and the clip path: neck 17.6, body
+              // widest 20.4 at y=68.5, base 19.2.
+              sh: 17.6, waist: 17.1, hip: 20.4, baseHalf: 19.2, top: 44.0, haunch: 13.0, haunchR: 4.2,
+              haunchShadeX: 5.0, haunchShadeY: 4.4, bottomInset: 5.0, bellyLift: 0.8, muzzleDY: 5.2,
+              earScale: 1.34, earWide: 0.15, earOuter: 11.5, tailAngleOff: 4,
+              earBand: 1.0, eyelid: 0.9, furSmooth: 1, furWave: 0, tailTufts: 0, earTufts: 0,
+              haunchFurAmp: 0, haunchFurCyc: 4, maskOp: 0.94, maskStrength: 1.0,
+              tailYOff: -4.0, tailXOff: 3.0, earSkirtFlare: 3.2, earPatchW: 5.5, earPatchH: 13,
+              furTex: 0, bodyFurAmp: 0, bodyFurCycles: 18, bodyFurPhase: 0,
+              tuftDroop: 0, tuftRise: 0.40, tuftFall: 0.18, tuftVar: 0,
+              maskSlant: 22, tracedBody: null, tracedHead: null, tailOverlap: 0,
+              fringe: 0, bodyTex: 0.10, useRefContour: 1,
+              furAmp: 0, furCycles: 18, tailLen: 10.0, tailCurve: [-0.250, -0.550],
+              outlineW: 0.95, tailR0: 6.6, tailTaper: 1.5, tailRoot: 0.62,
+              tailWaist: 0, tailWaistAt: 0.20, tailTipAt: 0.0, tailTipRag: 0, tailTipTeeth: 0,
+              tailRimFrom: 0.0, tailRim: 0.9, tailSegs: 22 },
   };
 
   const BODY = { x: G.cx, y: G.ground + G.bodyY };
@@ -588,11 +603,20 @@
   }
 
   function buildBody(d) {
-    let s = path(d, PAL.fur, true);
+    // The body draws over the head, so a closed outline would put a hard line
+    // across the neck where its top edge crosses the head's fill. In
+    // useRefContour mode the fill is stroked with an OPEN path instead, which
+    // covers only the left side, the base and the right side.
+    const openStroke = FLUFF && GEO_CUR.useRefContour && typeof REF_BODY_STROKE !== 'undefined';
+    let s = openStroke ? path(d, PAL.fur, false) : path(d, PAL.fur, true);
+    if (openStroke) {
+      s += stroke(REF_BODY_STROKE, PAL.outline,
+        GEO_CUR.outlineW === undefined ? 1.6 : GEO_CUR.outlineW);
+    }
     s += `<g clip-path="url(#clip-body)">`;
     s += ellipse(BODY.x + 8, BODY.y + 1, 8, 12, PAL.furDk, false, 'opacity="0.16"');
     // fine fringe inside the outline, one strand per clump
-    if (FLUFF && (GEO_CUR.fringe || 0) > 0) {
+    if (FLUFF && !GEO_CUR.useRefContour && (GEO_CUR.fringe || 0) > 0) {
       s += furFringe(bodySamples(9), G.cx, 64, 16, 15,
         GEO_CUR.bodyFurCycles || 16, 5.0, PAL.accentDk, 0.8, GEO_CUR.fringe * 0.45);
     }
@@ -992,13 +1016,13 @@
       // [dx, dy, rx, ry, weight] - weight scales opacity
       const lobes = [
         // crown: wide, connects across the top
-        [7.0, -14.0, 9.0, 5.5, 1.00],
+        [8.0, -13.5, 8.4, 5.2, 1.00],
         // upper cheek: the main mass beside the eye
-        [10.5, -8.0, 7.5, 5.5, 0.95],
+        [11.0, -7.6, 7.2, 5.4, 0.95],
         // eye wrap: darker, tighter around the eye
-        [8.5, -3.0, 7.0, 5.0, 0.90],
+        [9.2, -2.6, 6.8, 5.0, 0.90],
         // lower cheek: fades toward the muzzle
-        [6.0, 1.0, 5.0, 3.5, 0.55],
+        [6.6, 1.4, 4.8, 3.4, 0.55],
       ];
       for (let li = 0; li < lobes.length; li++) {
         const [lx, ly, lrx, lry, lw] = lobes[li];
@@ -1011,10 +1035,9 @@
           `opacity="${n(Math.min(1, capOp * lw * 1.3))}"${rot}`);
       }
     }
-    // Crown bridge: connects the two sides across the top so the mask reads as
-    // one continuous shape, not two separate patches.
-    s += ellipse(HEAD.x, HEAD.y - 15.5, 6.0 * strength, 3.5 * strength, PAL.accent, false,
-      `opacity="${n(capOp * 0.7)}"`);
+    // No crown bridge: the reference keeps a cream blaze running from the crown
+    // straight down between the eyes, so the two tan masses must NOT meet on top.
+    // (A bridge here turned the mask into a grey band across the forehead.)
 
     // Feathered lower edge of the cap: alternating scallops that dip below the
     // solid band so the boundary breaks up instead of forming an arc.
@@ -1257,10 +1280,19 @@
     // flicked and slid off it, which read as a double outline. The notch mask
     // hides the head's outline under each ear's base instead of painting over
     // it, so nothing brightened and no gap appeared elsewhere.
-    if (FLUFF) s += `<g mask="url(#mask-earnotch)"><path d="${d}" fill="none" stroke="${PAL.outline}" stroke-width="${GEO_CUR.outlineW === undefined ? 0.8 : GEO_CUR.outlineW}" stroke-linejoin="round"/></g>`;
-    // Cheek fluff: a few short lobes on the sides of the face only. The tabby's
-    // face art was tuned without them, so they are furred-breed only.
     if (FLUFF) {
+      // In useRefContour mode the outline is an OPEN path: it stops at the neck
+      // instead of closing under the chin. The chin segment sat on top of the
+      // chest and read as a hard horizontal line across the neck.
+      const strokeD = (GEO_CUR.useRefContour && typeof REF_HEAD_STROKE !== 'undefined')
+        ? REF_HEAD_STROKE : d;
+      s += `<g mask="url(#mask-earnotch)"><path d="${strokeD}" fill="none" stroke="${PAL.outline}" stroke-width="${GEO_CUR.outlineW === undefined ? 0.8 : GEO_CUR.outlineW}" stroke-linejoin="round" stroke-linecap="round"/></g>`;
+    }
+    // Cheek fluff: a few short lobes on the sides of the face only. The tabby's
+    // face art was tuned without them, so they are furred-breed only. Skipped in
+    // useRefContour mode: they are placed with outlineAtAngle on the SQUIRCLE, so
+    // against the measured bezier they land outside the silhouette and float.
+    if (FLUFF && !GEO_CUR.useRefContour) {
     const headSmp = squircleSamples(HEAD.x, HEAD.y, HEAD_RX, HEAD_RY, HEAD_K, HEAD_KB, 24);
     const cheekDeg = GEO_CUR.cheekBumps === undefined ? [152, 170, 188, 206]
       : GEO_CUR.cheekBumps;
@@ -1410,10 +1442,10 @@
           // third small sparkle sits opposite the main one so the eye reads as
           // glossy rather than flat.
           const ix = ex + side * 0.25;
-          s2 += ellipse(ix, ey + 0.05, 5.55, 5.30, '#E0A850');
-          s2 += ellipse(ex - side * 0.35, ey, 4.95, 4.70, '#3C2418');
+          s2 += ellipse(ix, ey + 0.05, 5.90, 4.95, '#E0A850');
+          s2 += ellipse(ex - side * 0.35, ey, 5.25, 4.40, '#3C2418');
           s2 += `<g id="pupil${id}">`;
-          s2 += ellipse(ex, ey + 0.1, 3.55, 3.30, '#241408');
+          s2 += ellipse(ex, ey + 0.1, 3.70, 3.15, '#241408');
           s2 += ellipse(ex - 1.55, ey - 1.45, 1.75, 1.60, PAL.white);
           s2 += ellipse(ex + side * 1.55, ey + 1.35, 0.85, 0.75, PAL.white, false, 'opacity="0.92"');
           s2 += ellipse(ex + side * 2.05, ey - 1.75, 0.45, 0.42, PAL.white, false, 'opacity="0.80"');
@@ -1449,7 +1481,7 @@
       s += ellipse(HEAD.x + side * 13.4, HEAD.y + 9.2, 3.0, 1.7, PAL.blush, false, 'opacity="0.7"');
       s += `</g>`;
     }
-    if (FLUFF) s += buildRuff();
+    if (FLUFF && !GEO_CUR.useRefContour) s += buildRuff();
     return s;
   }
 
@@ -1514,12 +1546,12 @@
       const band = Math.floor(i / 1.7) % 3;
       let core;
       if (PATTERN === 'points') {
-        // The reference's ragdoll tail is CREAM along its length with the brown
-        // confined to the tip. A clean threshold on t would cut the boundary on
-        // a smooth arc, so the first brown segment also gets a few small
-        // offset circles that reach back into the cream as fur points.
+        // tailTipAt 0 means the whole tail is the point colour (the new
+        // reference's tail is uniformly brown); larger values leave the root
+        // cream and put the colour only at the tip.
         const tipAt = GEO_CUR.tailTipAt === undefined ? 0.66 : GEO_CUR.tailTipAt;
-        core = t >= tipAt ? PAL.accent : PAL.fur;
+        const tipCol = PAL.tailBrown || PAL.accent;
+        core = t >= tipAt ? tipCol : PAL.fur;
       } else {
         core = i >= TAIL_SEGMENTS - 2 ? PAL.cream : band === 1 ? PAL.stripe : PAL.fur;
       }
@@ -1571,14 +1603,19 @@
     // pointed look. Wave mode also doubles the frequency and halves the height,
     // so the two paths are not interchangeable at the same numbers.
     const headSamples = squircleSamples(HEAD.x, HEAD.y, HEAD_RX, HEAD_RY, HEAD_K, HEAD_KB, 16);
-    const headD = FLUFF && !GEO_CUR.furSmooth
-      ? (GEO_CUR.furWave
-          ? waveOutline(headSamples, HEAD.x, HEAD.y, HEAD_RX, HEAD_RY,
-              (GEO_CUR.furAmp || 1.85) * 0.5, (GEO_CUR.furCycles || 12) * 2, true, 0)
-          : furOutline((GEO_CUR.useRefContour && typeof REF_BODY_SAMPLES !== "undefined") ? REF_BODY_SAMPLES : headSamples, GEO_CUR.useRefContour ? 45 : HEAD.x, GEO_CUR.useRefContour ? 48 : HEAD.y, GEO_CUR.useRefContour ? 23 : HEAD_RX, GEO_CUR.useRefContour ? 31 : HEAD_RY,
-              GEO_CUR.furAmp || 1.85, GEO_CUR.furCycles || 12, true, 0,
-              GEO_CUR.tracedHead === undefined ? null : GEO_CUR.tracedHead))
-      : squircle(HEAD.x, HEAD.y, HEAD_RX, HEAD_RY, HEAD_K, HEAD_KB);
+    // The ragdoll's silhouette is a bezier measured off the reference, so it is
+    // used verbatim (fill AND stroke come from the same path - no tufts added).
+    // Everything else falls through to the parametric squircle/fur path.
+    const headD = (FLUFF && GEO_CUR.useRefContour && typeof REF_HEAD_D !== 'undefined')
+      ? REF_HEAD_D
+      : (FLUFF && !GEO_CUR.furSmooth
+          ? (GEO_CUR.furWave
+              ? waveOutline(headSamples, HEAD.x, HEAD.y, HEAD_RX, HEAD_RY,
+                  (GEO_CUR.furAmp || 1.85) * 0.5, (GEO_CUR.furCycles || 12) * 2, true, 0)
+              : furOutline(headSamples, HEAD.x, HEAD.y, HEAD_RX, HEAD_RY,
+                  GEO_CUR.furAmp || 1.85, GEO_CUR.furCycles || 12, true, 0,
+                  GEO_CUR.tracedHead === undefined ? null : GEO_CUR.tracedHead))
+          : squircle(HEAD.x, HEAD.y, HEAD_RX, HEAD_RY, HEAD_K, HEAD_KB));
     // The mask clips to the SMOOTH head curve, not the wavy silhouette: the
     // reference's cap fades before the fur spikes, and clipping to the waves
     // paints accent colour out into every tuft (crown read 54% dark vs 22%).
@@ -1586,17 +1623,19 @@
       ? squircle(HEAD.x, HEAD.y, HEAD_RX * 0.985, HEAD_RY * 0.985, HEAD_K, HEAD_KB)
       : headD;
     const bodySmp = bodySamples(9);
-    const bd = FLUFF && !GEO_CUR.furSmooth
-      ? (GEO_CUR.furWave
-          ? waveOutline(bodySmp, G.cx, 64, 16, 15,
-              (GEO_CUR.bodyFurAmp === undefined ? (GEO_CUR.furAmp || 1.85) * 0.85 : GEO_CUR.bodyFurAmp) * 0.5,
-              (GEO_CUR.bodyFurCycles === undefined ? (GEO_CUR.furCycles || 12) + 2 : GEO_CUR.bodyFurCycles) * 2,
-              true, GEO_CUR.bodyFurPhase || 0)
-          : furOutline((GEO_CUR.useRefContour && typeof REF_BODY_SAMPLES !== "undefined") ? REF_BODY_SAMPLES : bodySmp, GEO_CUR.useRefContour ? 45 : G.cx, GEO_CUR.useRefContour ? 48 : 64, GEO_CUR.useRefContour ? 23 : 16, GEO_CUR.useRefContour ? 31 : 15,
-              GEO_CUR.bodyFurAmp === undefined ? (GEO_CUR.furAmp || 1.85) * 0.85 : GEO_CUR.bodyFurAmp,
-              GEO_CUR.bodyFurCycles === undefined ? (GEO_CUR.furCycles || 12) + 2 : GEO_CUR.bodyFurCycles,
-              true, GEO_CUR.bodyFurPhase || 0))
-      : bodyPath();
+    const bd = (FLUFF && GEO_CUR.useRefContour && typeof REF_BODY_D2 !== 'undefined')
+      ? REF_BODY_D2
+      : (FLUFF && !GEO_CUR.furSmooth
+          ? (GEO_CUR.furWave
+              ? waveOutline(bodySmp, G.cx, 64, 16, 15,
+                  (GEO_CUR.bodyFurAmp === undefined ? (GEO_CUR.furAmp || 1.85) * 0.85 : GEO_CUR.bodyFurAmp) * 0.5,
+                  (GEO_CUR.bodyFurCycles === undefined ? (GEO_CUR.furCycles || 12) + 2 : GEO_CUR.bodyFurCycles) * 2,
+                  true, GEO_CUR.bodyFurPhase || 0)
+              : furOutline(bodySmp, G.cx, 64, 16, 15,
+                  GEO_CUR.bodyFurAmp === undefined ? (GEO_CUR.furAmp || 1.85) * 0.85 : GEO_CUR.bodyFurAmp,
+                  GEO_CUR.bodyFurCycles === undefined ? (GEO_CUR.furCycles || 12) + 2 : GEO_CUR.bodyFurCycles,
+                  true, GEO_CUR.bodyFurPhase || 0))
+          : bodyPath());
 
     defs.innerHTML =
       `<clipPath id="clip-head"><path d="${clipHeadD}"/></clipPath>` +
@@ -1635,7 +1674,7 @@
         <g id="headG">${buildHead(headD)}</g>
         <g id="earL">${buildEar(-1)}</g>
         <g id="earR">${buildEar(1)}</g>
-        <g id="tufts">${FLUFF ? buildTufts() : ''}</g>
+        <g id="tufts">${FLUFF && !GEO_CUR.useRefContour ? buildTufts() : ''}</g>
         <g id="foreheadG">${buildForehead()}</g>
         <g id="faceG">${buildFace()}</g>
       </g>
