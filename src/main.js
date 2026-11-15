@@ -238,7 +238,10 @@
   let typingDecay = 0;
 
   function frame(now) {
-    const dt = Math.min(0.05, (now - last) / 1000);
+    // Screenshot mode must be reproducible: a wall-clock dt made the tail phase
+    // (and everything else that integrates dt) land on a different sub-pixel
+    // position every run, which turned every image comparison into noise.
+    const dt = FREEZE ? 1 / 60 : Math.min(0.05, (now - last) / 1000);
     last = now;
 
     typingDecay += dt;
@@ -251,7 +254,11 @@
     if (DEMO) demo.tick(now);
 
     if (FREEZE) {
-      // pin the things that would otherwise vary between runs
+      // pin the things that would otherwise vary between runs.
+      // NOTE: tailPhase must also be re-pinned AFTER pet.update(dt), because
+      // update() advances it by dt * (1.8 + tailSpeed * 5) and dt varies run to
+      // run - that drift was moving the tail a pixel or two every screenshot and
+      // made every pixel comparison noisy.
       pet.time = 3.0;
       pet.tailPhase = 1.2;
       pet.idlePhase = 0;
@@ -273,13 +280,26 @@
     }
 
     pet.update(dt);
-    // overheat effects
-    if (brain.state === 'overheat') {
-      if (Math.random() < dt * 16) pet.steam();
-      if (Math.random() < dt * 10) pet.keyBit();
+    if (FREEZE) {
+      // re-pin after the update so the tail lands on the same sub-pixel phase
+      // every run (update() had just advanced it by dt)
+      pet.time = 3.0;
+      pet.tailPhase = 1.2;
+      pet.idlePhase = 0;
+      pet.blinkIn = 9999;
+      pet.blinkT = 0;
     }
-    if (brain.state === 'pet' && Math.random() < dt * 3.2) pet.heart();
-    if (brain.state === 'sleep' && Math.random() < dt * 0.5) pet.zzz();
+    // overheat effects. Suppressed under FREEZE: the steam/zzz/heart particles are
+    // spawned with Math.random(), so the sleep and pet screenshots accumulated a
+    // different number of them every run and could not be compared pixel-for-pixel.
+    if (!FREEZE) {
+      if (brain.state === 'overheat') {
+        if (Math.random() < dt * 16) pet.steam();
+        if (Math.random() < dt * 10) pet.keyBit();
+      }
+      if (brain.state === 'pet' && Math.random() < dt * 3.2) pet.heart();
+      if (brain.state === 'sleep' && Math.random() < dt * 0.5) pet.zzz();
+    }
     if (brain.state === 'paper' && brain.paperH > 0.5) {
       pet.setPaper(brain.paperH, pet.time);
     } else if (brain.paperH <= 0.5) {

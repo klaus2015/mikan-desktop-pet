@@ -333,7 +333,7 @@ function resetPosition() {
 // ---------------------------------------------------------------- breed
 // The chosen coat is remembered between launches. --breed= still wins, which
 // is what the screenshot tooling relies on.
-const BREED_NAMES = { tabby: 'Mikan 蜜柑', ragdoll: 'Shiratama 白玉' };
+const BREED_NAMES = { tabby: 'Mikan 蜜柑' };
 
 function breedFile() {
   return path.join(app.getPath('userData'), 'breed.json');

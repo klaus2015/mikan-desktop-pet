@@ -25,7 +25,6 @@
 | `--breed=` | 名字 | 特征 |
 |---|---|---|
 | `tabby`（默认） | **Mikan 蜜柑** | 橘色虎斑，5 条额头纹 + 每边 2 条脸颊纹，琥珀眼 |
-| `ragdoll` | **Shiratama 白玉** | 布偶重点色：奶白长毛 + 茶棕重点色（头罩、耳、尾）、头顶一道奶白焰纹、金色眼、脸颊毛簇、胸口毛线 |
 
 品种定义在 `art-cute.js` 顶部的 `BREEDS` 表里——加一只新猫只要加一条记录（palette + `pattern` + `geo`），不用碰几何。
 
@@ -38,7 +37,6 @@
 ```js
 const GEO = {
   smooth: { headRX: 21.0, headRY: 17.5, headK: 0.60, headKB: 0.66 },   // 橘猫，原值
-  fluff:  { headRX: 22.4, headRY: 18.3, headK: 0.62, headKB: 0.69 },   // 布偶
 };
 ```
 

@@ -15,21 +15,17 @@ from scipy import ndimage
 
 SIZE = 420
 
-# There is one reference painting per breed. Picking "the last image in shots/"
-# silently compared the ragdoll against the tabby's painting for a whole tuning
-# pass, so the mapping is explicit now.
+# Mikan's reference painting. The single entry keeps the mapping explicit instead
+# of guessing from "the last image in shots/", which had once silently compared
+# against the wrong picture.
 REFERENCES = {
     'tabby': 'shots/image_655378563997088.png',
-    'ragdoll': 'shots/image_468075105331563.png',
-    # The newer ragdoll painting: cream tail with the brown confined to the
-    # tip, and a slimmer, more upright build. Select with MIKAN_REF_BREED=ragdoll2.
-    'ragdoll2': 'shots/image_021163116936227.png',
 }
 
 
 def reference_path(breed=None):
     import os
-    breed = breed or os.environ.get('MIKAN_REF_BREED') or 'ragdoll'
+    breed = breed or os.environ.get('MIKAN_REF_BREED') or 'tabby'
     p = REFERENCES.get(breed)
     if not p or not os.path.exists(p):
         found = sorted(glob.glob('shots/image_*.png'))
