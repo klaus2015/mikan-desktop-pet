@@ -264,6 +264,12 @@
       this.tailFront = wantFront;
       if (wantFront) this.limbs.appendChild(this.tailG);
       else this.scene.insertBefore(this.tailG, this.scene.firstChild);
+      // The tail carries a contact shadow that only makes sense while the BODY is
+      // in front of it. Once the tail is wrapped around the front, that shadow is
+      // wrong - it turned the tail's base into a muddy brown blob over the belly -
+      // so it is switched off with the layer.
+      const shade = this.tailG.querySelectorAll('.tailshade');
+      for (const el of shade) el.style.display = wantFront ? 'none' : '';
     }
     this.scene.parentNode.setAttribute('opacity', String(clamp(p.opacity, 0, 1)));
 

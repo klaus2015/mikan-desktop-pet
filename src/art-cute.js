@@ -644,37 +644,30 @@
       if (t < plainFrom) core = PAL.fur;
       else if (i >= TAIL_SEGMENTS - 2) core = PAL.cream;
       else core = i % 2 === 0 ? PAL.stripe : PAL.fur;
-      // Contact shadow: the body stands in front of the tail, so the stretch of
-      // tail nearest to it is in the body's shade. A contour line alone was not
-      // enough - the eye kept reading the tail as lying on the hip - but a
-      // gradient that darkens toward the body states the depth directly. The
-      // darkening is a circle slightly smaller than the segment, so it can never
-      // spill past the tail's silhouette onto the background.
+      // Contact shadow: when the tail is BEHIND the body, the stretch nearest to
+      // it is in the body's shade. A contour line alone was not enough - the eye
+      // kept reading the tail as lying on the hip - but a gradient that darkens
+      // toward the body states the depth directly.
+      //
+      // It is a separate circle with class "tailshade" rather than a darkened
+      // fill, because it must switch off whenever the tail rides the FOREGROUND
+      // layer (the sleeping wrap, the tail chase): there the body is not in front
+      // of the tail, so a shadow there is simply wrong and turned the tail's base
+      // into a muddy brown blob. pet.js flips these off with the layer.
+      // The circle is the same radius as the segment, so it can never spill past
+      // the tail's silhouette onto the background.
       const shadeFrom = GEO_CUR.tailShadeFrom === undefined ? 0.52 : GEO_CUR.tailShadeFrom;
       const shadeAmt = GEO_CUR.tailShade === undefined ? 0.5 : GEO_CUR.tailShade;
+      s += `<g id="tailSeg${i}"><circle r="${n(r)}" fill="${core}"/>`;
       if (t < shadeFrom && shadeAmt > 0) {
         const k = 1 - t / shadeFrom;              // 1 at the root -> 0 at shadeFrom
-        core = mixHex(core, PAL.outlineDk, shadeAmt * k * k);
+        s += `<circle class="tailshade" r="${n(r)}" fill="${PAL.outlineDk}" opacity="${n(shadeAmt * k * k)}"/>`;
       }
-      s += `<g id="tailSeg${i}"><circle r="${n(r)}" fill="${core}"/>`;
       s += `</g>`;
     }
     return s;
   }
 
-  /* Blend two #rrggbb colours. Used for the tail's contact shadow, where the
-   * darkening has to follow the segment's own colour (stripe or fur). */
-  function mixHex(a, b, k) {
-    const pa = parseInt(a.slice(1), 16);
-    const pb = parseInt(b.slice(1), 16);
-    const out = [];
-    for (let sh = 16; sh >= 0; sh -= 8) {
-      const ca = (pa >> sh) & 255;
-      const cb = (pb >> sh) & 255;
-      out.push(Math.round(ca + (cb - ca) * k));
-    }
-    return '#' + out.map((v) => (v < 16 ? '0' : '') + v.toString(16)).join('');
-  }
 
   // ---------------------------------------------------------------- assemble
 

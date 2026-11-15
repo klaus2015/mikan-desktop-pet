@@ -495,9 +495,11 @@
       b.earL = 9;
       b.earR = 9;
       // tail switched to the foreground layer and wrapped around the front
-      b.tailFront = 1;
-      b.tailAngle = 118;
-      b.tailCurl = 0.45;
+      b.tailFront = 1;   // 165 deg keeps the tail lying across the front paws. At
+    // the old 118 it swung down past the body and the cream tip dangled below
+    // the cat, outside the ground shadow.
+      b.tailAngle = 165;
+      b.tailCurl = 0.25;
       b.tailWag = 0.05;
       b.tailSpeed = 0.1;
       b.pawLX = -2.4;
