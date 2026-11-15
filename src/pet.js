@@ -251,7 +251,15 @@
 
     // The tail normally sits behind everything; a curled-up cat wraps it in
     // front of the body, so the rig reparents the node when asked.
-    const wantFront = p.tailFront > 0.5;
+    //
+    // The angle gate matters: poses are blended, so while waking up the tail is
+    // still flagged tailFront while its angle sweeps from the wrap angle (118)
+    // back down to 26. In between it pointed up and to the side - and because it
+    // was still on the foreground layer it was drawn ACROSS the body, which read
+    // as a tail lying in front of the hip. Only ride the front layer while the
+    // tail is actually pointing into the wrap (down and around).
+    const wrapAngle = p.tailAngle + (A.TAIL_ANGLE_OFFSET || 0);
+    const wantFront = p.tailFront > 0.5 && wrapAngle > 80;
     if (wantFront !== this.tailFront) {
       this.tailFront = wantFront;
       if (wantFront) this.limbs.appendChild(this.tailG);
