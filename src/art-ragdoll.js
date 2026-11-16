@@ -523,8 +523,8 @@ Select it with  ?style=ragdoll  (or ?breed=ragdoll).
     // The root has to sit WELL inside the body: parked on its edge, the tail's base
     // shows as a stub outside the silhouette and its contour meets the body's edge at
     // a shallow angle, leaving a dark wedge at the junction.
-    tailX: 23.2,         // tail root inside the body at (68.2, 69)
-    tailY: -10,
+    tailX: 25.0,         // tail root inside the body at (70.0, 66.5)
+    tailY: -12.5,   // root sits at y 66.5
   };
 
   const BODY = { x: G.cx, y: G.ground + G.bodyY };
@@ -605,6 +605,16 @@ Select it with  ?style=ragdoll  (or ?breed=ragdoll).
   }
 
   /* Nose only - the tan marking is painted before the wisps so they lie on top of it. */
+  /* The tan marking, drawn crisp.
+   *
+   * A blurred copy was tried to imitate a painted edge, but at any blur wide enough to
+   * read as soft the butterfly turned into a brown halo around the eyes and the cream
+   * blaze stopped reading. The fur wisps drawn on top already break the edge up, so the
+   * traced polygons stay sharp. */
+  function buildTan() {
+    return '<path d="' + polyPath(TAN_POLY) + '" fill="' + PAL.mask + '"/>';
+  }
+
   function buildNoseFace() {
     let s = '';
     if (NOSE_POLY.length) s += path(polyPath(NOSE_POLY), PAL.nose, false);
@@ -834,19 +844,29 @@ Select it with  ?style=ragdoll  (or ?breed=ragdoll).
     const d = bodyPath();
     defs.innerHTML =
       '<clipPath id="clip-body"><path d="' + d + '"/></clipPath>' +
-      '<clipPath id="clip-head"><path d="' + d + '"/></clipPath>';
+      '<clipPath id="clip-head"><path d="' + d + '"/></clipPath>' +
+      // The reference is a painting: its markings do not switch on at a hard edge, they
+      // fade into the coat over a couple of units. A blurred copy of the traced
+      // polygons gets that, and the fur wisps on top break the edge up further.
+      '<filter id="soft-mark" x="-25%" y="-25%" width="150%" height="150%">' +
+        '<feGaussianBlur stdDeviation="0.32"/>' +
+      '</filter>' +
+      // soft volume: darker under the chin and around the lower body
+      '<radialGradient id="body-shade" cx="50%" cy="46%" r="62%">' +
+        '<stop offset="55%" stop-color="' + PAL.shade + '" stop-opacity="0"/>' +
+        '<stop offset="100%" stop-color="' + PAL.shade + '" stop-opacity="0.55"/>' +
+      '</radialGradient>';
 
     scene.innerHTML =
       '<g id="tailG">' + buildTail() + '</g>' +
       '<g id="bodyW">' +
         '<g clip-path="url(#clip-body)">' +
           path(d, PAL.cream, false) +
-          // no shade blob down here: the paws are separate shapes filled with the
-          // plain coat colour, and any tint under them shows as a pale patch
-          '' +
+          // soft shading, edge-free because it is a gradient rather than a blob
+          '<path d="' + d + '" fill="url(#body-shade)"/>' +
           // the ear decoration sits with the static silhouette, not in #earL/#earR
           buildEarDeco(-1) + buildEarDeco(1) +
-          path(polyPath(TAN_POLY), PAL.mask, false) +
+          buildTan() +
           buildWisps() +
           '<g id="headW">' + buildNoseFace() + buildFace() + '</g>' +
         '</g>' +
@@ -888,9 +908,9 @@ Select it with  ?style=ragdoll  (or ?breed=ragdoll).
     EAR_PIVOT: { dx: 10.2, y: 21 },
     MOUTH: { x: HEAD.x, y: HEAD.y + 4.5 },
     SHOULDER: { L: { x: 37, y: 60 }, R: { x: 53, y: 60 } },
-    TAIL_LEN: 9.6,
-    TAIL_CURVE: [0.08, 0.26],
-    TAIL_ANGLE_OFFSET: -14,
+    TAIL_LEN: 9.4,
+    TAIL_CURVE: [0.03, 0.08],
+    TAIL_ANGLE_OFFSET: -6,
     TAIL_Y_OFF: 0,
     G,
     BODY,
