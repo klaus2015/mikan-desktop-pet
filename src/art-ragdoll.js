@@ -575,11 +575,13 @@ Select it with  ?style=ragdoll  (or ?breed=ragdoll).
     configure: () => {},
     breeds: () => ['ragdoll'],
     // The head outline is the traced silhouette and cannot change shape, so the rig
-    // must not squash or rotate the face inside it - that only warps the markings.
-    // The body's own bodySX/bodySY still squash the whole cat, which is what makes a
-    // crouch read.
+    // must not squash, rotate OR translate the face inside it - all three only slide
+    // and warp the markings on a head whose outline stays put. The body's own
+    // bodySX/bodySY still squash the whole cat (outline and face together), which is
+    // what makes a crouch read; the eyes still track the cursor.
     HEAD_SQUEEZE: false,
     HEAD_ROTATE: false,
+    HEAD_TRANSLATE: false,
     PAL,
     EYE: { iris: PAL.eyeRing, irisShade: PAL.eyeRing, pupil: PAL.pupil },
     EYE_POS,

@@ -181,15 +181,18 @@
     if (this.limbs) this.limbs.setAttribute('transform', bodyTx);
 
     // A rig whose head outline is FROZEN (Shiratama: the outline is a traced path
-    // that must never change shape) opts out of the squash and the rotation. Those
-    // are there to deform the head's own outline; applied to a head that cannot
-    // deform they only distort the FACE inside it, which reads as the markings being
-    // rubbed around. Translation still applies, so the head can still dip and lean.
+    // that must never change shape) opts out of the squash, the rotation and the
+    // translation. Those three exist to MOVE AND DEFORM the head's own outline;
+    // applied to a head that cannot move they only slide and warp the FACE inside it,
+    // which reads as the markings being pulled around. The eyes still track the
+    // cursor through their own transform, so the cat still looks alive.
     const headRot = A.HEAD_ROTATE === false ? 0 : p.headRot;
     const headSq = A.HEAD_SQUEEZE === false ? 1 : p.headSqueeze;
+    const hDX = A.HEAD_TRANSLATE === false ? 0 : p.headDX;
+    const hDY = A.HEAD_TRANSLATE === false ? 0 : p.headDY;
     this.headW.setAttribute(
       'transform',
-      `translate(${p.headDX.toFixed(2)} ${p.headDY.toFixed(2)}) ` +
+      `translate(${hDX.toFixed(2)} ${hDY.toFixed(2)}) ` +
       `rotate(${headRot.toFixed(2)} ${g.cx} ${rootY + g.headY + 9}) ` +
       `translate(${g.cx} ${rootY + g.headY + 9}) scale(${(2 - headSq).toFixed(3)} ${headSq.toFixed(3)}) ` +
       `translate(${-g.cx} ${-(rootY + g.headY + 9)})`
