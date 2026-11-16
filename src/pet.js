@@ -180,11 +180,18 @@
     this.bodyW.setAttribute('transform', bodyTx);
     if (this.limbs) this.limbs.setAttribute('transform', bodyTx);
 
+    // A rig whose head outline is FROZEN (Shiratama: the outline is a traced path
+    // that must never change shape) opts out of the squash and the rotation. Those
+    // are there to deform the head's own outline; applied to a head that cannot
+    // deform they only distort the FACE inside it, which reads as the markings being
+    // rubbed around. Translation still applies, so the head can still dip and lean.
+    const headRot = A.HEAD_ROTATE === false ? 0 : p.headRot;
+    const headSq = A.HEAD_SQUEEZE === false ? 1 : p.headSqueeze;
     this.headW.setAttribute(
       'transform',
       `translate(${p.headDX.toFixed(2)} ${p.headDY.toFixed(2)}) ` +
-      `rotate(${p.headRot.toFixed(2)} ${g.cx} ${rootY + g.headY + 9}) ` +
-      `translate(${g.cx} ${rootY + g.headY + 9}) scale(${(2 - p.headSqueeze).toFixed(3)} ${p.headSqueeze.toFixed(3)}) ` +
+      `rotate(${headRot.toFixed(2)} ${g.cx} ${rootY + g.headY + 9}) ` +
+      `translate(${g.cx} ${rootY + g.headY + 9}) scale(${(2 - headSq).toFixed(3)} ${headSq.toFixed(3)}) ` +
       `translate(${-g.cx} ${-(rootY + g.headY + 9)})`
     );
 
