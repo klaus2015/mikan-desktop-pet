@@ -28,23 +28,23 @@ Select it with  ?style=ragdoll  (or ?breed=ragdoll).
     20.79, 68.78, 20.79, 69.59, 21.06, 70.06, 20.59, 70.26, 20.32, 70.73, 20.52, 71.00, 21.26, 71.20,
     21.13, 72.35, 21.33, 72.82, 21.67, 73.02, 21.53, 74.16, 21.73, 74.56, 22.68, 75.30, 22.47, 75.78,
     22.61, 76.38, 23.55, 76.99, 25.70, 77.52, 27.05, 77.32, 28.73, 77.79, 29.67, 77.79, 32.16, 77.39,
-    33.57, 78.33, 33.23, 77.66, 33.17, 76.78, 33.43, 76.11, 34.04, 75.44, 35.72, 74.56, 38.07, 74.30,
-    39.89, 74.63, 41.44, 75.51, 42.04, 76.25, 42.24, 76.85, 41.97, 78.20, 43.12, 77.19, 43.79, 77.46,
-    46.21, 77.46, 46.82, 77.12, 47.42, 77.52, 48.29, 77.59, 48.83, 78.20, 49.30, 78.40, 48.90, 77.52,
-    48.90, 76.65, 49.91, 75.30, 51.66, 74.50, 53.81, 74.30, 55.76, 74.70, 56.97, 75.37, 57.57, 75.98,
-    57.91, 76.72, 57.71, 78.13, 58.52, 77.52, 61.21, 77.79, 62.62, 77.32, 63.42, 77.32, 63.69, 77.05,
-    65.17, 77.25, 66.99, 76.65, 67.39, 76.18, 67.19, 75.17, 68.00, 74.63, 68.06, 73.89, 68.80, 73.15,
-    68.80, 71.34, 70.82, 70.40, 70.42, 70.06, 70.69, 69.59, 70.69, 68.78, 70.42, 68.04, 71.09, 67.37,
-    71.09, 66.56, 70.49, 65.02, 69.34, 63.67, 69.21, 62.33, 68.54, 60.98, 69.07, 60.65, 69.07, 59.97,
-    67.59, 58.02, 67.53, 57.15, 67.19, 56.34, 67.93, 55.87, 68.00, 55.40, 66.45, 53.85, 66.85, 53.18,
-    66.85, 52.11, 66.25, 50.42, 66.65, 50.09, 66.72, 49.55, 66.11, 47.94, 66.52, 47.20, 68.13, 46.05,
-    68.80, 44.91, 69.34, 44.84, 69.41, 43.90, 70.01, 43.30, 70.22, 41.48, 69.41, 39.26, 70.15, 38.93,
-    70.42, 38.52, 70.42, 37.98, 70.08, 37.45, 70.49, 36.91, 70.49, 36.24, 69.81, 34.56, 68.40, 33.01,
-    69.41, 32.13, 69.27, 31.53, 68.13, 30.79, 68.67, 29.98, 68.54, 29.38, 67.12, 29.31, 66.25, 29.04,
-    66.18, 28.23, 65.85, 27.83, 65.91, 27.02, 64.70, 26.02, 65.31, 25.34, 65.37, 24.80, 64.84, 24.13,
-    64.10, 23.73, 64.70, 20.03, 64.63, 15.86, 64.10, 12.70, 63.22, 10.41, 62.48, 9.54, 61.54, 9.14,
-    60.26, 9.20, 58.45, 9.81, 55.36, 11.69, 50.72, 15.93, 49.24, 15.53, 46.41, 15.26, 42.92, 15.26,
-    39.96, 15.73, 39.02, 15.53, 36.33, 12.57, 33.50, 10.55, 31.69, 9.68, 29.74, 9.14, 28.46, 9.07,
+    32.69, 77.73, 32.69, 76.51, 33.03, 75.91, 33.97, 75.10, 35.72, 74.43, 38.21, 74.36, 40.23, 75.04,
+    41.37, 76.04, 41.71, 77.25, 41.10, 78.46, 41.30, 78.60, 42.11, 78.20, 43.12, 77.19, 43.79, 77.46,
+    46.21, 77.46, 46.82, 77.12, 47.42, 77.52, 48.36, 77.59, 48.43, 76.45, 49.37, 75.30, 51.12, 74.50,
+    53.27, 74.30, 55.69, 74.90, 56.97, 75.91, 57.37, 76.72, 57.37, 77.46, 56.83, 78.53, 57.84, 78.13,
+    58.52, 77.52, 61.21, 77.79, 62.62, 77.32, 63.42, 77.32, 63.69, 77.05, 65.17, 77.25, 66.99, 76.65,
+    67.39, 76.18, 67.19, 75.17, 68.00, 74.63, 68.06, 73.89, 68.80, 73.15, 68.80, 71.34, 70.82, 70.40,
+    70.42, 70.06, 70.69, 69.59, 70.69, 68.78, 70.42, 68.04, 71.09, 67.37, 71.09, 66.56, 70.49, 65.02,
+    69.34, 63.67, 69.21, 62.33, 68.54, 60.98, 69.07, 60.65, 69.07, 59.97, 67.59, 58.02, 67.53, 57.15,
+    67.19, 56.34, 67.93, 55.87, 68.00, 55.40, 66.45, 53.85, 66.85, 53.18, 66.85, 52.11, 66.25, 50.42,
+    66.65, 50.09, 66.72, 49.55, 66.11, 47.94, 66.52, 47.20, 68.13, 46.05, 68.80, 44.91, 69.34, 44.84,
+    69.41, 43.90, 70.01, 43.30, 70.22, 41.48, 69.41, 39.26, 70.15, 38.93, 70.42, 38.52, 70.42, 37.98,
+    70.08, 37.45, 70.49, 36.91, 70.49, 36.24, 69.81, 34.56, 68.40, 33.01, 69.41, 32.13, 69.27, 31.53,
+    68.13, 30.79, 68.67, 29.98, 68.54, 29.38, 67.12, 29.31, 66.25, 29.04, 66.18, 28.23, 65.85, 27.83,
+    65.91, 27.02, 64.70, 26.02, 65.31, 25.34, 65.37, 24.80, 64.84, 24.13, 64.10, 23.73, 64.70, 20.03,
+    64.63, 15.86, 64.10, 12.70, 63.22, 10.41, 62.48, 9.54, 61.54, 9.14, 60.26, 9.20, 58.45, 9.81,
+    55.36, 11.69, 50.72, 15.93, 49.24, 15.53, 46.41, 15.26, 42.92, 15.26, 39.96, 15.73, 39.02, 15.53,
+    36.33, 12.57, 33.50, 10.55, 31.69, 9.68, 29.74, 9.14, 28.46, 9.07,
   ];
 
   /* ---- markings, traced off the colour reference (tools/rag_marks.py) -------
@@ -397,8 +397,14 @@ Select it with  ?style=ragdoll  (or ?breed=ragdoll).
   }
 
   /* The ear's own decoration: the thick dark band along its outer edge and the pink
-   * inside. Both are traced, so the ear looks right; the ear's outer boundary is part
-   * of the static silhouette, so these ride #earL / #earR and just flick. */
+   * inside.
+   *
+   * These are STATIC, and deliberately not inside #earL / #earR. The ear's outer
+   * boundary is part of the traced silhouette, which never moves; rotating the band
+   * inside a fixed ear left the band sitting a few degrees away from the silhouette's
+   * own edge, and that reads as TWO outlines on the ear. The rig still gets its
+   * #earL / #earR groups (see build) but they stay empty, so nothing moves.
+   */
   function buildEarDeco(side) {
     const dark = side < 0 ? EAR_DARK_L : EAR_DARK_R;
     const pink = side < 0 ? EAR_PINK_L : EAR_PINK_R;
@@ -466,13 +472,16 @@ Select it with  ?style=ragdoll  (or ?breed=ragdoll).
   }
 
   /* Front paw: the cap cut out of the silhouette, drawn on top so it lifts with the
-   * arm (same idea as Mikan's separate paws). */
+   * arm. Its outline uses the SAME width as the silhouette stroke - anything thinner
+   * or thicker shows as a second line right beside the hole's edge. */
   function buildPaw(side) {
     const cx = G.cx + side * G.pawX;
     const cy = G.ground + G.pawY;
     const rx = 4.5;
     const ry = 2.75;
-    let s = ellipse(cx, cy, rx, ry, PAL.cream, true);
+    let s = '<ellipse cx="' + n(cx) + '" cy="' + n(cy) + '" rx="' + n(rx) + '" ry="' + n(ry) +
+      '" fill="' + PAL.cream + '" stroke="' + PAL.outline +
+      '" stroke-width="1.15" stroke-linejoin="round"/>';
     for (const k of [-0.4, 0.4]) {
       s += stroke('M' + n(cx + k * rx) + ' ' + n(cy - ry * 0.05) + ' L' + n(cx + k * rx) + ' ' +
         n(cy + ry * 0.6), PAL.shade, 0.7, 'opacity="0.9"');
@@ -541,10 +550,13 @@ Select it with  ?style=ragdoll  (or ?breed=ragdoll).
         '<g clip-path="url(#clip-body)">' +
           path(d, PAL.cream, false) +
           ellipse(G.cx, 78, 26, 9, PAL.shade, false, 'opacity="0.5"') +
-          '<g id="earL">' + buildEarDeco(-1) + '</g>' +
-          '<g id="earR">' + buildEarDeco(1) + '</g>' +
+          // the ear decoration sits with the static silhouette, not in #earL/#earR
+          buildEarDeco(-1) + buildEarDeco(1) +
           '<g id="headW">' + buildMask() + buildFace() + '</g>' +
         '</g>' +
+        // pet.js wants these groups to exist and will transform them; empty on
+        // purpose, see buildEarDeco
+        '<g id="earL"></g><g id="earR"></g>' +
         // the outline, drawn last and never animated: this IS the traced shape
         '<path d="' + d + '" fill="none" stroke="' + PAL.outline +
           '" stroke-width="1.15" stroke-linejoin="round"/>' +

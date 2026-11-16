@@ -35,8 +35,12 @@ def px_of(ax, ay):
     return ((ax - ART_CX) / scale + bcx, (ay - ART_TOP) / scale + y0)
 
 
-PAW_L = (37.7, 77.1)
-PAW_R = (53.4, 77.1)
+# The paw caps must sit exactly where pet.js will put them: it places the paws at
+# (cx +- G.pawX, ground + G.pawY). Anything else and the hole's arc and the paw's
+# arc do not coincide, which shows up as a DOUBLE outline around each front paw.
+PAW_X = 7.85
+PAW_L = (ART_CX - PAW_X, 77.1)
+PAW_R = (ART_CX + PAW_X, 77.1)
 PAW_RX, PAW_RY = 4.5, 2.75
 
 cut = body.copy()
