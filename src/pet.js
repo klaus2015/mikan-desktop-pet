@@ -92,6 +92,7 @@
     // ribbon-tailed rigs: one smooth path each for the contour and the coat
     this.tailRibbon = this.q('#tailRibbon');
     this.tailRibbonCore = this.q('#tailRibbonCore');
+    this.tailRibbonShade = this.q('#tailRibbonShade');
 
     this.mouthShut = this.q('#mouthShut');
     this.mouthOpenG = this.q('#mouthOpenG');
@@ -385,6 +386,9 @@
       const out = A.tailRibbon(centre);
       this.tailRibbon.setAttribute('d', out.under);
       if (this.tailRibbonCore) this.tailRibbonCore.setAttribute('d', out.core);
+      if (this.tailRibbonShade && out.shade !== undefined) {
+        this.tailRibbonShade.setAttribute('d', out.shade);
+      }
     }
   };
 
