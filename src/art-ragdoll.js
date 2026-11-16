@@ -490,7 +490,8 @@ Select it with  ?style=ragdoll  (or ?breed=ragdoll).
     tail:      '#DBB790',
     tailDk:    '#C09978',
     earIn:     '#F0B3A9',
-    eyeRing:   '#D19853',
+    eyeRing:   '#F1C883',   // the gold iris, sampled off the reference
+    eyeRim:    '#583416',   // the eye's own dark rim
     eyeDark:   '#422C1F',
     pupil:     '#2A1A12',
     nose:      '#E8A0A0',
@@ -655,14 +656,21 @@ Select it with  ?style=ragdoll  (or ?breed=ragdoll).
       const id = side < 0 ? 'L' : 'R';
       const ex = HEAD.x + side * EYE_POS.dx;
       const ey = EYE_POS.y;
+      // The reference's eye is a GOLD ball with a smaller dark pupil sitting in it -
+      // not a dark disc with a gold sliver. Measured across the left eye: rim #583416
+      // for 0.75, then 1.25 of gold #F1C883, then the dark pupil from r 3.1.
       s += '<g id="eye' + id + '" class="eye">';
-      s += ellipse(ex, ey, 5.25, 4.50, PAL.outlineDk, false, 'opacity="0.85"');
-      s += ellipse(ex, ey, 5.00, 4.25, PAL.eyeRing);
-      s += ellipse(ex, ey - 0.1, 4.68, 3.96, PAL.eyeDark);
+      s += ellipse(ex, ey, 5.05, 4.72, PAL.eyeRim);
+      s += ellipse(ex, ey, 4.38, 4.06, PAL.eyeRing);
       s += '<g id="pupil' + id + '">';
-      s += ellipse(ex, ey + 0.1, 2.80, 2.30, PAL.pupil);
-      s += ellipse(ex - 1.45, ey - 1.30, 1.55, 1.35, PAL.white);
-      s += ellipse(ex + side * 1.25, ey + 1.30, 0.70, 0.60, PAL.white, false, 'opacity="0.95"');
+      // Vertical scan through the reference eye: the dark pupil runs the full height of
+      // the eye and touches the rim top and bottom, and the gold shows as a CRESCENT on
+      // the OUTER side only. A concentric pupil leaves a uniform gold ring, which reads
+      // like goggles. So the pupil is pushed toward the nose by 0.75.
+      s += ellipse(ex - side * 0.75, ey - 0.10, 3.72, 3.46, PAL.eyeDark);
+      s += ellipse(ex - 1.35, ey - 1.25, 1.45, 1.28, PAL.white);
+      s += ellipse(ex - 1.05, ey + 0.62, 0.48, 0.44, PAL.white);
+      s += ellipse(ex + 1.15, ey + 1.22, 0.62, 0.55, PAL.white, false, 'opacity="0.95"');
       s += '</g>';
       s += '</g>';
       s += '<g id="eye' + id + 'Shut" opacity="0">';
