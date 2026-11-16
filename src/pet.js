@@ -89,6 +89,9 @@
       this.tailUnderSegs.push(this.q('#tailUnder' + i));
     }
     this.tailUnder = this.q('#tailUnder');
+    // ribbon-tailed rigs: one smooth path each for the contour and the coat
+    this.tailRibbon = this.q('#tailRibbon');
+    this.tailRibbonCore = this.q('#tailRibbonCore');
 
     this.mouthShut = this.q('#mouthShut');
     this.mouthOpenG = this.q('#mouthOpenG');
@@ -340,6 +343,7 @@
     const y2 = cy + Math.sin(a2) * len;
 
     let underD = '';
+    const centre = [];
     for (let i = 0; i < A.TAIL_SEGMENTS; i++) {
       const t = i / (A.TAIL_SEGMENTS - 1);
       const it = 1 - t;
@@ -360,6 +364,7 @@
       const sx = g.cx + dxr * cs - dyr * sn;
       const sy = oy + dxr * sn + dyr * cs;
       underD += (i === 0 ? `M${sx.toFixed(2)} ${sy.toFixed(2)}` : `L${sx.toFixed(2)} ${sy.toFixed(2)}`);
+      centre.push({ x: sx, y: sy, t: t });
       const tf = `translate(${sx.toFixed(2)} ${sy.toFixed(2)}) rotate(${(ang + p.bodyRot).toFixed(1)})`;
       const seg = this.tailSegs[i];
       if (seg) seg.setAttribute('transform', tf);
@@ -370,6 +375,17 @@
     }
     // one continuous silhouette under the segment fills
     if (this.tailUnder) this.tailUnder.setAttribute('d', underD);
+
+    // A ribbon-tailed rig (Shiratama) gets ONE smooth outline built from the
+    // centreline instead of a chain of circles. A circle chain can never taper into
+    // an organic plume: the scalloped edge between consecutive circles and the bends
+    // at the three chain joints are both visible. The art module owns the shape, so it
+    // builds the outline; the rig only supplies where the tail is.
+    if (A.TAIL_RIBBON && this.tailRibbon && A.tailRibbon) {
+      const out = A.tailRibbon(centre);
+      this.tailRibbon.setAttribute('d', out.under);
+      if (this.tailRibbonCore) this.tailRibbonCore.setAttribute('d', out.core);
+    }
   };
 
   // ---------------------------------------------------------------- effects

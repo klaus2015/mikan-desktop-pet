@@ -17,34 +17,31 @@ Select it with  ?style=ragdoll  (or ?breed=ragdoll).
    * 196 points in art coordinates: cat height 70 units, top at y = 9.07, the body
    * axis at x = 45. The two front-paw caps are cut out so they can lift. */
   const BODY_PTS = [
-    27.52, 9.41, 26.98, 9.88, 26.31, 11.02, 25.43, 14.58, 25.30, 19.96, 25.84, 23.59, 24.96, 24.07,
-    24.42, 24.80, 24.49, 25.61, 25.30, 26.22, 23.62, 28.30, 22.20, 28.77, 22.07, 29.31, 22.34, 29.92,
-    20.99, 30.92, 20.79, 32.07, 21.73, 32.54, 21.87, 32.81, 20.86, 34.08, 20.73, 34.89, 20.93, 35.29,
-    20.05, 36.57, 20.05, 37.38, 20.39, 37.92, 19.92, 40.07, 20.12, 40.61, 20.86, 41.14, 20.73, 42.22,
-    21.46, 42.83, 21.60, 44.31, 22.00, 44.78, 22.68, 44.91, 23.35, 46.05, 24.96, 47.20, 25.37, 47.94,
-    24.76, 49.55, 24.83, 50.09, 25.23, 50.42, 24.63, 52.11, 24.63, 53.18, 25.03, 53.85, 23.48, 55.40,
-    23.55, 55.87, 24.29, 56.34, 23.95, 57.15, 23.89, 58.02, 22.41, 59.97, 22.41, 60.65, 22.81, 60.85,
-    22.94, 61.18, 22.27, 62.33, 22.14, 63.67, 20.99, 65.02, 20.39, 66.56, 20.39, 67.37, 21.06, 68.04,
-    20.79, 68.78, 20.79, 69.59, 21.06, 70.06, 20.59, 70.26, 20.32, 70.73, 20.52, 71.00, 21.26, 71.20,
-    21.13, 72.35, 21.33, 72.82, 21.67, 73.02, 21.53, 74.16, 21.73, 74.56, 22.68, 75.30, 22.47, 75.78,
-    22.61, 76.38, 23.55, 76.99, 25.70, 77.52, 27.05, 77.32, 28.73, 77.79, 29.67, 77.79, 32.16, 77.39,
-    32.69, 77.73, 32.69, 76.51, 33.03, 75.91, 33.97, 75.10, 35.72, 74.43, 38.21, 74.36, 40.23, 75.04,
-    41.37, 76.04, 41.71, 77.25, 41.10, 78.46, 41.30, 78.60, 42.11, 78.20, 43.12, 77.19, 43.79, 77.46,
-    46.21, 77.46, 46.82, 77.12, 47.42, 77.52, 48.36, 77.59, 48.43, 76.45, 49.37, 75.30, 51.12, 74.50,
-    53.27, 74.30, 55.69, 74.90, 56.97, 75.91, 57.37, 76.72, 57.37, 77.46, 56.83, 78.53, 57.84, 78.13,
-    58.52, 77.52, 61.21, 77.79, 62.62, 77.32, 63.42, 77.32, 63.69, 77.05, 65.17, 77.25, 66.99, 76.65,
-    67.39, 76.18, 67.19, 75.17, 68.00, 74.63, 68.06, 73.89, 68.80, 73.15, 68.80, 71.34, 70.82, 70.40,
-    70.42, 70.06, 70.69, 69.59, 70.69, 68.78, 70.42, 68.04, 71.09, 67.37, 71.09, 66.56, 70.49, 65.02,
-    69.34, 63.67, 69.21, 62.33, 68.54, 60.98, 69.07, 60.65, 69.07, 59.97, 67.59, 58.02, 67.53, 57.15,
+    27.52, 9.41, 26.31, 11.02, 25.43, 14.58, 25.30, 19.96, 25.84, 23.59, 24.96, 24.07, 24.42, 24.80,
+    24.49, 25.61, 25.30, 26.22, 23.62, 28.30, 22.20, 28.77, 22.07, 29.31, 22.34, 29.92, 20.99, 30.92,
+    20.79, 32.07, 21.87, 32.81, 20.86, 34.08, 20.73, 34.89, 20.93, 35.29, 20.05, 36.57, 20.05, 37.38,
+    20.39, 37.92, 19.92, 40.07, 20.12, 40.61, 20.86, 41.14, 20.73, 42.22, 21.46, 42.83, 21.60, 44.31,
+    22.00, 44.78, 22.68, 44.91, 23.35, 46.05, 24.96, 47.20, 25.37, 47.94, 24.76, 49.55, 24.83, 50.09,
+    25.23, 50.42, 24.63, 52.11, 24.63, 53.18, 25.03, 53.85, 23.48, 55.40, 23.55, 55.87, 24.29, 56.34,
+    23.89, 58.02, 22.41, 59.97, 22.41, 60.65, 22.94, 61.18, 22.27, 62.33, 22.14, 63.67, 20.99, 65.02,
+    20.39, 66.56, 20.39, 67.37, 21.06, 68.04, 20.79, 68.78, 20.79, 69.59, 21.06, 70.06, 20.59, 70.26,
+    20.32, 70.73, 20.52, 71.00, 21.26, 71.20, 21.13, 72.35, 21.67, 73.02, 21.53, 74.16, 22.68, 75.30,
+    22.47, 75.78, 22.61, 76.38, 23.55, 76.99, 25.70, 77.52, 27.05, 77.32, 28.73, 77.79, 29.67, 77.79,
+    32.16, 77.39, 33.23, 78.26, 34.11, 78.60, 37.67, 79.00, 40.97, 78.73, 42.11, 78.20, 43.12, 77.19,
+    43.79, 77.46, 46.21, 77.46, 46.82, 77.12, 47.42, 77.52, 48.16, 77.52, 49.03, 78.33, 50.18, 78.80,
+    53.81, 79.00, 56.97, 78.53, 58.52, 77.52, 61.21, 77.79, 62.62, 77.32, 63.42, 77.32, 63.69, 77.05,
+    65.17, 77.25, 66.99, 76.65, 67.39, 76.18, 67.19, 75.17, 68.00, 74.63, 68.06, 73.89, 68.80, 73.15,
+    68.80, 71.34, 70.96, 70.33, 70.42, 70.06, 70.69, 69.59, 70.42, 68.04, 71.09, 67.37, 71.09, 66.56,
+    70.49, 65.02, 69.34, 63.67, 69.21, 62.33, 68.54, 61.18, 69.07, 60.65, 69.07, 59.97, 67.59, 58.02,
     67.19, 56.34, 67.93, 55.87, 68.00, 55.40, 66.45, 53.85, 66.85, 53.18, 66.85, 52.11, 66.25, 50.42,
-    66.65, 50.09, 66.72, 49.55, 66.11, 47.94, 66.52, 47.20, 68.13, 46.05, 68.80, 44.91, 69.34, 44.84,
+    66.65, 50.09, 66.72, 49.55, 66.11, 48.07, 66.38, 47.33, 68.06, 46.12, 68.80, 44.91, 69.34, 44.84,
     69.41, 43.90, 70.01, 43.30, 70.22, 41.48, 69.41, 39.26, 70.15, 38.93, 70.42, 38.52, 70.42, 37.98,
     70.08, 37.45, 70.49, 36.91, 70.49, 36.24, 69.81, 34.56, 68.40, 33.01, 69.41, 32.13, 69.27, 31.53,
-    68.13, 30.79, 68.67, 29.98, 68.54, 29.38, 67.12, 29.31, 66.25, 29.04, 66.18, 28.23, 65.85, 27.83,
-    65.91, 27.02, 64.70, 26.02, 65.31, 25.34, 65.37, 24.80, 64.84, 24.13, 64.10, 23.73, 64.70, 20.03,
-    64.63, 15.86, 64.10, 12.70, 63.22, 10.41, 62.48, 9.54, 61.54, 9.14, 60.26, 9.20, 58.45, 9.81,
-    55.36, 11.69, 50.72, 15.93, 49.24, 15.53, 46.41, 15.26, 42.92, 15.26, 39.96, 15.73, 39.02, 15.53,
-    36.33, 12.57, 33.50, 10.55, 31.69, 9.68, 29.74, 9.14, 28.46, 9.07,
+    68.13, 30.79, 68.67, 29.98, 68.54, 29.38, 66.25, 29.04, 66.18, 28.23, 65.85, 27.83, 65.91, 27.02,
+    64.70, 26.02, 65.31, 25.34, 65.37, 24.80, 64.84, 24.13, 64.10, 23.73, 64.70, 20.03, 64.63, 15.86,
+    64.10, 12.70, 63.22, 10.41, 62.48, 9.54, 61.54, 9.14, 60.26, 9.20, 58.45, 9.81, 55.36, 11.69,
+    50.72, 15.93, 49.24, 15.53, 46.41, 15.26, 42.92, 15.26, 39.96, 15.73, 39.02, 15.53, 36.33, 12.57,
+    33.50, 10.55, 31.69, 9.68, 29.74, 9.14, 28.46, 9.07,
   ];
 
   /* ---- markings, traced off the colour reference (tools/rag_marks.py) -------
@@ -310,13 +307,13 @@ Select it with  ?style=ragdoll  (or ?breed=ragdoll).
     headY: -43,          // head centre (45, 36)
     pawX: 7.85,
     pawY: -1.9,          // front paws at (45 +- 7.85, 77.1)
-    tailX: 26.5,         // tail root inside the body at (71.5, 66)
-    tailY: -13,
+    tailX: 26.5,         // tail root inside the body at (71.5, 69)
+    tailY: -10,
   };
 
   const BODY = { x: G.cx, y: G.ground + G.bodyY };
   const HEAD = { x: G.cx, y: G.ground + G.headY };
-  const EYE_POS = { dx: 8.18, y: 33.95, gaze: 0.85 };
+  const EYE_POS = { dx: 8.30, y: 35.20, gaze: 0.85 };
   const BASE_SCALE = 0.72;
   const HEAD_SCREEN = { x: G.cx, y: G.ground + (HEAD.y - G.ground) * BASE_SCALE };
   const TAIL_SEGMENTS = 18;
@@ -423,21 +420,21 @@ Select it with  ?style=ragdoll  (or ?breed=ragdoll).
       const ex = HEAD.x + side * EYE_POS.dx;
       const ey = EYE_POS.y;
       s += '<g id="eye' + id + '" class="eye">';
-      s += ellipse(ex, ey, 5.95, 5.15, PAL.outlineDk, false, 'opacity="0.85"');
-      s += ellipse(ex, ey, 5.65, 4.85, PAL.eyeRing);
-      s += ellipse(ex, ey - 0.1, 5.15, 4.35, PAL.eyeDark);
+      s += ellipse(ex, ey, 5.45, 4.70, PAL.outlineDk, false, 'opacity="0.85"');
+      s += ellipse(ex, ey, 5.20, 4.45, PAL.eyeRing);
+      s += ellipse(ex, ey - 0.1, 4.85, 4.10, PAL.eyeDark);
       s += '<g id="pupil' + id + '">';
-      s += ellipse(ex, ey + 0.1, 3.10, 2.55, PAL.pupil);
-      s += ellipse(ex - 1.60, ey - 1.45, 1.70, 1.50, PAL.white);
-      s += ellipse(ex + side * 1.40, ey + 1.45, 0.78, 0.68, PAL.white, false, 'opacity="0.95"');
+      s += ellipse(ex, ey + 0.1, 2.80, 2.30, PAL.pupil);
+      s += ellipse(ex - 1.45, ey - 1.30, 1.55, 1.35, PAL.white);
+      s += ellipse(ex + side * 1.25, ey + 1.30, 0.70, 0.60, PAL.white, false, 'opacity="0.95"');
       s += '</g>';
       s += '</g>';
       s += '<g id="eye' + id + 'Shut" opacity="0">';
-      s += stroke('M' + n(ex - 3.4) + ' ' + n(ey + 0.4) + ' Q' + n(ex) + ' ' + n(ey + 3.0) + ' ' +
-        n(ex + 3.4) + ' ' + n(ey + 0.4), PAL.outlineDk, 1.15);
+      s += stroke('M' + n(ex - 3.1) + ' ' + n(ey + 0.4) + ' Q' + n(ex) + ' ' + n(ey + 2.7) + ' ' +
+        n(ex + 3.1) + ' ' + n(ey + 0.4), PAL.outlineDk, 1.15);
       s += '</g>';
       s += '<g id="blush' + id + '" opacity="0">';
-      s += ellipse(ex + side * 2.6, ey + 5.4, 3.2, 1.8, PAL.blush, false, 'opacity="0.5"');
+      s += ellipse(ex + side * 2.4, ey + 5.0, 3.0, 1.7, PAL.blush, false, 'opacity="0.5"');
       s += '</g>';
     }
     // mouth: the reference's small pair of arcs below the nose
@@ -460,31 +457,39 @@ Select it with  ?style=ragdoll  (or ?breed=ragdoll).
     // whiskers
     for (const side of [-1, 1]) {
       for (let i = 0; i < 3; i++) {
-        const wy = HEAD.y + 5.4 + i * 2.0;
-        const wl = 7.6 - i * 0.9;
-        s += stroke('M' + n(HEAD.x + side * 9.2) + ' ' + n(wy) +
-          ' Q' + n(HEAD.x + side * (9.2 + wl * 0.5)) + ' ' + n(wy - 0.7 + i * 0.5) + ' ' +
-          n(HEAD.x + side * (9.2 + wl)) + ' ' + n(wy - 1.8 + i * 0.9),
-          PAL.outline, 0.4, 'opacity="0.38"');
+        const wy = HEAD.y + 4.6 + i * 2.1;
+        const wl = 8.4 - i * 0.9;
+        s += stroke('M' + n(HEAD.x + side * 8.8) + ' ' + n(wy) +
+          ' Q' + n(HEAD.x + side * (8.8 + wl * 0.5)) + ' ' + n(wy - 0.9 + i * 0.5) + ' ' +
+          n(HEAD.x + side * (8.8 + wl)) + ' ' + n(wy - 2.2 + i * 0.9),
+          PAL.outlineDk, 0.55, 'opacity="0.62"');
       }
     }
     return s;
   }
 
-  /* Front paw: the cap cut out of the silhouette, drawn on top so it lifts with the
-   * arm. Its outline uses the SAME width as the silhouette stroke - anything thinner
-   * or thicker shows as a second line right beside the hole's edge. */
+  /* Front paw.
+   *
+   * The reference does not draw the paw as a separate lobe: the leg simply ends in a
+   * rounded tip (that round end IS the traced silhouette's edge), with one shallow arc
+   * across the leg and three short toe lines under it. So nothing is filled and no
+   * outline is drawn here - only those four lines.
+   *
+   * The cap is NOT cut out of the silhouette any more. Cutting it deleted the leg's
+   * rounded end, and faking it back with a filled shape showed as a pale rectangle.
+   * These lines live in #pawL / #pawR so the rig can carry them up with a raised leg.
+   */
   function buildPaw(side) {
     const cx = G.cx + side * G.pawX;
     const cy = G.ground + G.pawY;
     const rx = 4.5;
     const ry = 2.75;
-    let s = '<ellipse cx="' + n(cx) + '" cy="' + n(cy) + '" rx="' + n(rx) + '" ry="' + n(ry) +
-      '" fill="' + PAL.cream + '" stroke="' + PAL.outline +
-      '" stroke-width="1.15" stroke-linejoin="round"/>';
-    for (const k of [-0.4, 0.4]) {
-      s += stroke('M' + n(cx + k * rx) + ' ' + n(cy - ry * 0.05) + ' L' + n(cx + k * rx) + ' ' +
-        n(cy + ry * 0.6), PAL.shade, 0.7, 'opacity="0.9"');
+    let s = stroke('M' + n(cx - rx * 0.92) + ' ' + n(cy - ry * 0.55) +
+      ' Q' + n(cx) + ' ' + n(cy + ry * 0.15) + ' ' + n(cx + rx * 0.92) + ' ' + n(cy - ry * 0.55),
+      PAL.outline, 0.7, 'opacity="0.55"');
+    for (const k of [-0.5, 0, 0.5]) {
+      s += stroke('M' + n(cx + k * rx * 0.5) + ' ' + n(cy + ry * 0.1) + ' L' + n(cx + k * rx * 0.85) +
+        ' ' + n(cy + ry * 0.85), PAL.outline, 0.6, 'opacity="0.5"');
     }
     return s;
   }
@@ -499,41 +504,90 @@ Select it with  ?style=ragdoll  (or ?breed=ragdoll).
       '" stroke-width="3.3" stroke-linecap="round" opacity="0"/>';
   }
 
-  /* Tail: a solid tan plume, darker where the body hides it. Same segment chain as
-   * Mikan's so pet.js can wag it. */
+  /* Tail: a solid tan plume, darker where the body hides it.
+   *
+   * Built as ONE ribbon, not as a chain of circles. A circle chain cannot taper into
+   * an organic plume: consecutive circles leave a scalloped edge and the three chain
+   * joints show as bends. Here the rig hands over the centreline and this module
+   * offsets it by a radius profile and runs a Catmull-Rom through the result, so the
+   * outline is a single smooth curve.
+   *
+   * Two paths share the geometry: the "under" one, a rim wider by the contour weight,
+   * and the coat on top of it. */
   function tailRadiusAt(i, t) {
-    const mid = Math.sin(Math.PI * Math.min(1, Math.max(0, t * 1.12)));
-    return 3.55 + mid * 1.75 - t * 0.55;
+    // root 3.6 -> belly 4.7 -> tip 3.45. The belly is the widest point: when the tip
+    // is widest the round cap turns the whole tail into a paddle. The tip still has to
+    // be full, which is why it only loses 0.15 against the root.
+    const belly = Math.sin(Math.PI * Math.min(1, t * 1.05));
+    return 3.6 + belly * 1.1 - t * 0.15;
   }
 
-  function mix(a, b, k) {
-    const pa = parseInt(a.slice(1), 16);
-    const pb = parseInt(b.slice(1), 16);
-    const out = [];
-    for (let sh = 16; sh >= 0; sh -= 8) {
-      const ca = (pa >> sh) & 255;
-      const cb = (pb >> sh) & 255;
-      out.push(Math.round(ca + (cb - ca) * k));
+  /* Catmull-Rom through the points, emitted as cubic beziers. */
+  function spline(pts) {
+    if (pts.length < 2) return '';
+    let d = 'M' + n(pts[0][0]) + ' ' + n(pts[0][1]);
+    for (let i = 0; i < pts.length - 1; i++) {
+      const p0 = pts[i - 1] || pts[i];
+      const p1 = pts[i];
+      const p2 = pts[i + 1];
+      const p3 = pts[i + 2] || p2;
+      const c1x = p1[0] + (p2[0] - p0[0]) / 6;
+      const c1y = p1[1] + (p2[1] - p0[1]) / 6;
+      const c2x = p2[0] - (p3[0] - p1[0]) / 6;
+      const c2y = p2[1] - (p3[1] - p1[1]) / 6;
+      d += ' C' + n(c1x) + ' ' + n(c1y) + ' ' + n(c2x) + ' ' + n(c2y) + ' ' + n(p2[0]) + ' ' + n(p2[1]);
     }
-    return '#' + out.map((v) => (v < 16 ? '0' : '') + v.toString(16)).join('');
+    return d;
+  }
+
+  /* One side of the ribbon, offset by `pad` from the centreline. */
+  function ribbonSide(pts, radius, pad) {
+    const left = [];
+    for (let i = 0; i < pts.length; i++) {
+      const a = pts[Math.max(0, i - 1)];
+      const b = pts[Math.min(pts.length - 1, i + 1)];
+      let tx = b.x - a.x;
+      let ty = b.y - a.y;
+      const len = Math.hypot(tx, ty) || 1;
+      tx /= len;
+      ty /= len;
+      const r = radius[i] + pad;
+      // normal is the tangent turned -90 degrees
+      left.push([pts[i].x + ty * r, pts[i].y - tx * r]);
+    }
+    return left;
+  }
+
+  function ribbonPath(centre, pad) {
+    const radius = centre.map((p, i) => tailRadiusAt(i, p.t));
+    const left = ribbonSide(centre, radius, pad);
+    const right = ribbonSide(centre, radius, pad).map((p, i) => {
+      // mirror back across the centreline
+      const c = centre[i];
+      return [c.x * 2 - p[0], c.y * 2 - p[1]];
+    });
+    right.reverse();
+    const tipR = radius[radius.length - 1] + pad;
+    // along one side, round the tip, back along the other, closed at the root (which
+    // is buried in the body, so the straight root edge never shows)
+    return spline(left) +
+      ' A' + n(tipR) + ' ' + n(tipR) + ' 0 0 1' +
+      ' ' + n(right[0][0]) + ' ' + n(right[0][1]) +
+      spline(right).replace(/^M[^C]+/, '') +
+      ' Z';
   }
 
   function buildTail() {
-    const rim = 0.8;
-    let s = '<g id="tailUnderG">';
-    for (let i = 0; i < TAIL_SEGMENTS; i++) {
-      const t = i / (TAIL_SEGMENTS - 1);
-      s += '<circle id="tailUnder' + i + '" r="' + n(tailRadiusAt(i, t) + rim) +
-        '" fill="' + PAL.outline + '"/>';
-    }
-    s += '</g>';
-    for (let i = 0; i < TAIL_SEGMENTS; i++) {
-      const t = i / (TAIL_SEGMENTS - 1);
-      const dark = 1 - Math.min(1, t / 0.5);
-      s += '<g id="tailSeg' + i + '"><circle r="' + n(tailRadiusAt(i, t)) + '" fill="' +
-        mix(PAL.tail, PAL.tailDk, dark * 0.85) + '"/></g>';
-    }
-    return s;
+    // the ribbon paths are filled by the rig every frame
+    return '<path id="tailRibbon" fill="' + PAL.outline + '" d=""/>' +
+      '<path id="tailRibbonCore" fill="' + PAL.tail + '" d=""/>';
+  }
+
+  function tailRibbon(centre) {
+    return {
+      under: ribbonPath(centre, 0.8),
+      core: ribbonPath(centre, 0),
+    };
   }
 
   /* ======================= assemble ======================= */
@@ -549,7 +603,9 @@ Select it with  ?style=ragdoll  (or ?breed=ragdoll).
       '<g id="bodyW">' +
         '<g clip-path="url(#clip-body)">' +
           path(d, PAL.cream, false) +
-          ellipse(G.cx, 78, 26, 9, PAL.shade, false, 'opacity="0.5"') +
+          // no shade blob down here: the paws are separate shapes filled with the
+          // plain coat colour, and any tint under them shows as a pale patch
+          '' +
           // the ear decoration sits with the static silhouette, not in #earL/#earR
           buildEarDeco(-1) + buildEarDeco(1) +
           '<g id="headW">' + buildMask() + buildFace() + '</g>' +
@@ -574,6 +630,10 @@ Select it with  ?style=ragdoll  (or ?breed=ragdoll).
     PIXEL: false,
     configure: () => {},
     breeds: () => ['ragdoll'],
+    // one smooth ribbon for the tail instead of a chain of circles
+    TAIL_RIBBON: true,
+    tailRibbon,
+    tailRadiusAt,
     // The head outline is the traced silhouette and cannot change shape, so the rig
     // must not squash, rotate OR translate the face inside it - all three only slide
     // and warp the markings on a head whose outline stays put. The body's own
@@ -588,9 +648,9 @@ Select it with  ?style=ragdoll  (or ?breed=ragdoll).
     EAR_PIVOT: { dx: 10.2, y: 21 },
     MOUTH: { x: HEAD.x, y: HEAD.y + 4.5 },
     SHOULDER: { L: { x: 37, y: 60 }, R: { x: 53, y: 60 } },
-    TAIL_LEN: 10.1,
-    TAIL_CURVE: [0.05, 0.05],
-    TAIL_ANGLE_OFFSET: -12,
+    TAIL_LEN: 9.6,
+    TAIL_CURVE: [0.08, 0.26],
+    TAIL_ANGLE_OFFSET: -14,
     TAIL_Y_OFF: 0,
     G,
     BODY,
