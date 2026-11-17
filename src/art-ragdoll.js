@@ -494,7 +494,8 @@ Select it with  ?style=ragdoll  (or ?breed=ragdoll).
     eyeRim:    '#583416',   // the eye's own dark rim
     eyeDark:   '#422C1F',
     pupil:     '#2A1A12',
-    nose:      '#E8A0A0',
+    nose:      '#D3676C',   // sampled: median of the reference's nose pixels
+    noseDk:    '#B9575B',
     mouth:     '#5A2E22',
     blush:     '#F4A9A0',
     white:     '#FFFFFF',
@@ -533,7 +534,9 @@ Select it with  ?style=ragdoll  (or ?breed=ragdoll).
   const EYE_POS = { dx: 8.30, y: 35.20, gaze: 0.85 };
   const BASE_SCALE = 0.72;
   const HEAD_SCREEN = { x: G.cx, y: G.ground + (HEAD.y - G.ground) * BASE_SCALE };
-  const TAIL_SEGMENTS = 18;
+  // 26 rather than 18: the tip contracts from half-width 5.4 to 1.2 over the last fifth
+  // and 18 samples put only three points in there, which the spline turned into a knob.
+  const TAIL_SEGMENTS = 26;
 
   const n = (v) => (Math.round(v * 100) / 100).toString();
 
@@ -601,8 +604,21 @@ Select it with  ?style=ragdoll  (or ?breed=ragdoll).
    * and filled at low opacity so they behave like soft pencil lines. */
   function buildWisps() {
     if (!WISP.length) return '';
-    return '<path d="' + polyPath(WISP) + '" fill="' + PAL.outline +
-      '" opacity="0.3" fill-rule="evenodd"/>';
+    // The network of strokes down the chest and legs is ONE traced polygon with parts
+    // much thicker than the short wisps. At the same opacity its thick sections read as
+    // a hard dark line across the left leg, so the big shapes are drawn fainter.
+    const big = WISP.filter((poly) => poly.length >= 96);
+    const small = WISP.filter((poly) => poly.length < 96);
+    let out = '';
+    if (small.length) {
+      out += '<path d="' + polyPath(small) + '" fill="' + PAL.outline +
+        '" opacity="0.3" fill-rule="evenodd"/>';
+    }
+    if (big.length) {
+      out += '<path d="' + polyPath(big) + '" fill="' + PAL.outline +
+        '" opacity="0.15" fill-rule="evenodd"/>';
+    }
+    return out;
   }
 
   /* Nose only - the tan marking is painted before the wisps so they lie on top of it. */
@@ -620,13 +636,20 @@ Select it with  ?style=ragdoll  (or ?breed=ragdoll).
     let s = '';
     if (NOSE_POLY.length) s += path(polyPath(NOSE_POLY), PAL.nose, false);
     const nx = HEAD.x;
-    const ny = HEAD.y + 0.4;
-    s += path('M' + n(nx - 1.75) + ' ' + n(ny - 0.55) + ' Q' + n(nx) + ' ' + n(ny - 1.5) + ' ' +
-      n(nx + 1.75) + ' ' + n(ny - 0.55) + ' Q' + n(nx + 0.75) + ' ' + n(ny + 1.45) + ' ' +
-      n(nx) + ' ' + n(ny + 1.55) + ' Q' + n(nx - 0.75) + ' ' + n(ny + 1.45) + ' ' +
-      n(nx - 1.75) + ' ' + n(ny - 0.55) + ' Z', PAL.nose, false);
-    s += stroke('M' + n(nx - 1.35) + ' ' + n(ny + 0.55) + ' Q' + n(nx) + ' ' + n(ny - 0.1) + ' ' +
-      n(nx + 1.35) + ' ' + n(ny + 0.55), PAL.mouth, 0.45, 'opacity="0.5"');
+    const ny = HEAD.y + 0.9;
+    // The reference's nose is a wide rose triangle that narrows to a point and runs
+    // straight into the mouth line - not a small pale blob.
+    s += path('M' + n(nx - 2.15) + ' ' + n(ny - 0.75) + ' Q' + n(nx) + ' ' + n(ny - 1.75) + ' ' +
+      n(nx + 2.15) + ' ' + n(ny - 0.75) +
+      ' Q' + n(nx + 1.55) + ' ' + n(ny + 1.05) + ' ' + n(nx + 0.45) + ' ' + n(ny + 1.55) +
+      ' L' + n(nx) + ' ' + n(ny + 2.5) +
+      ' L' + n(nx - 0.45) + ' ' + n(ny + 1.55) +
+      ' Q' + n(nx - 1.55) + ' ' + n(ny + 1.05) + ' ' + n(nx - 2.15) + ' ' + n(ny - 0.75) + ' Z',
+      PAL.nose, false);
+    // the shaded underside, as in the reference
+    s += path('M' + n(nx - 1.5) + ' ' + n(ny + 0.35) + ' Q' + n(nx) + ' ' + n(ny + 1.7) + ' ' +
+      n(nx + 1.5) + ' ' + n(ny + 0.35) + ' Q' + n(nx) + ' ' + n(ny + 0.95) + ' ' +
+      n(nx - 1.5) + ' ' + n(ny + 0.35) + ' Z', PAL.noseDk, false, 'opacity="0.85"');
     return s;
   }
 
@@ -685,10 +708,12 @@ Select it with  ?style=ragdoll  (or ?breed=ragdoll).
     const nx = HEAD.x;
     const ny = HEAD.y + 2.6;
     s += '<g id="mouthShut">';
-    s += stroke('M' + n(nx) + ' ' + n(ny) + ' Q' + n(nx - 1.5) + ' ' + n(ny + 2.0) + ' ' +
-      n(nx - 3.0) + ' ' + n(ny + 0.5), PAL.mouth, 0.6, 'opacity="0.85"');
-    s += stroke('M' + n(nx) + ' ' + n(ny) + ' Q' + n(nx + 1.5) + ' ' + n(ny + 2.0) + ' ' +
-      n(nx + 3.0) + ' ' + n(ny + 0.5), PAL.mouth, 0.6, 'opacity="0.85"');
+    // the mouth starts where the nose's point ends
+    const my = ny + 2.5;
+    s += stroke('M' + n(nx) + ' ' + n(my) + ' Q' + n(nx - 1.6) + ' ' + n(my + 2.1) + ' ' +
+      n(nx - 3.2) + ' ' + n(my + 0.6), PAL.mouth, 0.62, 'opacity="0.85"');
+    s += stroke('M' + n(nx) + ' ' + n(my) + ' Q' + n(nx + 1.6) + ' ' + n(my + 2.1) + ' ' +
+      n(nx + 3.2) + ' ' + n(my + 0.6), PAL.mouth, 0.62, 'opacity="0.85"');
     s += '</g>';
     s += '<g id="mouthOpenG" opacity="0">';
     s += path('M' + n(nx - 2.8) + ' ' + n(ny - 0.4) + ' Q' + n(nx) + ' ' + n(ny - 1.0) + ' ' +
@@ -815,14 +840,11 @@ Select it with  ?style=ragdoll  (or ?breed=ragdoll).
    * A horizontal cut across the tail (what I measured first) overstates the width and
    * hides this entirely, because the tail runs diagonally. */
   const TAIL_R = [
-    // Measured off the reference row by row (tools/rag_reftail.py), then corrected for
-    // the diagonal cut: the tail runs at ~68 degrees, so a horizontal slice overstates
-    // its width by 1/sin(68) ~ 1.08. It reaches 7.1 half-width in its plume, which is
-    // what makes its left edge come close enough to the body to look joined - at 6.5 it
-    // still floated a few units clear.
-    [0.00, 1.90], [0.10, 2.60], [0.20, 3.40], [0.30, 4.40], [0.40, 5.00],
-    [0.50, 5.20], [0.58, 5.80], [0.66, 6.80], [0.74, 7.10], [0.82, 6.90],
-    [0.90, 5.40], [1.00, 1.70],
+    // A gentler plume than the last fit: the peak sat too low and too fat, which read as
+    // a paddle. The reference's tail widens gradually from the body and its widest part
+    // is high up, then it rounds off over the last fifth.
+    [0.00, 2.40], [0.15, 3.20], [0.30, 4.20], [0.45, 4.80], [0.60, 5.20],
+    [0.72, 5.80], [0.82, 5.30], [0.90, 3.80], [0.96, 2.20], [1.00, 0.90],
   ];
 
   function tailRadiusAt(i, t) {
@@ -869,7 +891,7 @@ Select it with  ?style=ragdoll  (or ?breed=ragdoll).
       const len = Math.hypot(tx, ty) || 1;
       tx /= len;
       ty /= len;
-      const r = radius[i] + pad;
+      const r = radius[i];   // pad is already baked into the radius array
       // normal is the tangent turned -90 degrees
       left.push([pts[i].x + ty * r, pts[i].y - tx * r]);
     }
@@ -877,23 +899,24 @@ Select it with  ?style=ragdoll  (or ?breed=ragdoll).
   }
 
   function ribbonPath(centre, pad) {
-    const radius = centre.map((p, i) => tailRadiusAt(i, p.t));
+    const radius = centre.map((p, i) => tailRadiusAt(i, p.t) + pad);
     const left = ribbonSide(centre, radius, pad);
     const right = ribbonSide(centre, radius, pad).map((p, i) => {
-      // mirror back across the centreline
       const c = centre[i];
       return [c.x * 2 - p[0], c.y * 2 - p[1]];
     });
     right.reverse();
-    const tipR = radius[radius.length - 1] + pad;
-    // along one side, round the tip, back along the other, closed at the root (which
-    // is buried in the body, so the straight root edge never shows)
+    const tipR = radius[radius.length - 1];
+    // along one side, round the tip, back along the other, closed at the root (which is
+    // buried in the body, so the straight root edge never shows)
     return spline(left) +
       ' A' + n(tipR) + ' ' + n(tipR) + ' 0 0 1' +
       ' ' + n(right[0][0]) + ' ' + n(right[0][1]) +
       spline(right).replace(/^M[^C]+/, '') +
       ' Z';
   }
+
+
 
   function buildTail() {
     // the ribbon paths are filled by the rig every frame; the shade layer sits between
