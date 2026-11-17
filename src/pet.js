@@ -295,6 +295,14 @@
       'transform',
       `translate(${dx.toFixed(2)} ${dy.toFixed(2)}) rotate(${rot.toFixed(2)} ${base.x} ${base.y})`
     );
+    // A rig whose paw is NOT a separate shape in the resting pose (Shiratama's leg ends
+    // are part of its traced silhouette) fades its paw group in only once it is lifted.
+    // Otherwise the raised leg is a bare 11-unit stroke standing on the body with nothing
+    // at its end.
+    if (A.PAW_FADE) {
+      const d = Math.hypot(dx || 0, dy || 0);
+      el.setAttribute('opacity', Math.min(1, d / 3).toFixed(2));
+    }
   };
 
   Pet.prototype.applyArm = function (side, lift, dx, dy) {

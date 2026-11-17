@@ -750,20 +750,23 @@ Select it with  ?style=ragdoll  (or ?breed=ragdoll).
    */
   function buildPaw(side) {
     const cx = G.cx + side * G.pawX;
-    // The leg columns and their rounded ends are already in the traced silhouette - the
-    // paws bottom out at y 79 with the fur between them at 77.3, exactly as in the
-    // reference. Drawing another outline on top only ever doubled the line, so nothing
-    // is outlined here: just the two toe lines per paw, anchored to the measured bottom
-    // edge (y 78.9 at the centre) instead of to a guessed centre.
-    let s = '';
+    // The resting leg already ends in a rounded paw that belongs to the traced
+    // silhouette, so this group is only visible while the paw is LIFTED (pet.js fades it
+    // in with PAW_FADE). Without it, grooming raised a bare 11-unit stroke with nothing at
+    // its end - that was the stray bar on the leg.
+    const cy = G.ground + G.pawY;
+    const rx = 4.15;
+    const ry = 2.75;
+    let s = '<ellipse cx="' + n(cx) + '" cy="' + n(cy) + '" rx="' + n(rx) + '" ry="' + n(ry) +
+      '" fill="' + PAL.cream + '" stroke="' + PAL.outline + '" stroke-width="1.15"/>';
     for (const k of [-1, 1]) {
-      const tx = cx + k * 1.3;
-      s += stroke('M' + n(tx) + ' ' + n(G.ground - 2.5) +
-        ' Q' + n(tx + k * 0.28) + ' ' + n(G.ground - 1.3) + ' ' + n(tx + k * 0.42) + ' ' + n(G.ground - 0.2),
-        PAL.outline, 0.75, 'opacity="0.8"');
+      s += stroke('M' + n(cx + k * rx * 0.36) + ' ' + n(cy - ry * 0.5) +
+        ' Q' + n(cx + k * rx * 0.26) + ' ' + n(cy) + ' ' + n(cx + k * rx * 0.5) + ' ' + n(cy + ry * 0.8),
+        PAL.outline, 0.7, 'opacity="0.7"');
     }
     return s;
   }
+
 
   /* Fur overhang at the tail's root.
    *
@@ -1003,6 +1006,7 @@ Select it with  ?style=ragdoll  (or ?breed=ragdoll).
     // and warp the markings on a head whose outline stays put. The body's own
     // bodySX/bodySY still squash the whole cat (outline and face together), which is
     // what makes a crouch read; the eyes still track the cursor.
+    PAW_FADE: true,
     HEAD_SQUEEZE: false,
     HEAD_ROTATE: false,
     HEAD_TRANSLATE: false,
