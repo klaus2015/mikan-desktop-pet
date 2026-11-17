@@ -847,7 +847,11 @@ Select it with  ?style=ragdoll  (or ?breed=ragdoll).
     // a paddle. The reference's tail widens gradually from the body and its widest part
     // is high up, then it rounds off over the last fifth.
     [0.00, 2.40], [0.15, 3.20], [0.30, 4.20], [0.45, 4.80], [0.60, 5.20],
-    [0.72, 5.80], [0.82, 5.30], [0.90, 3.80], [0.96, 2.20], [1.00, 0.90],
+    [0.72, 5.80], // The last stretch holds a constant radius instead of tapering to nothing. Tapering
+    // to ~0.9 and then capping with an arc of that radius puts a small bulb on a thin
+    // neck - the balloon-knot look. With the radius flat from t 0.97 the cap is simply
+    // the round end of a tube of that width.
+    [0.82, 5.30], [0.90, 4.80], [0.96, 3.90], [1.00, 3.50],
   ];
 
   function tailRadiusAt(i, t) {
@@ -903,21 +907,21 @@ Select it with  ?style=ragdoll  (or ?breed=ragdoll).
 
   function ribbonPath(centre, pad) {
     const radius = centre.map((p, i) => tailRadiusAt(i, p.t) + pad);
-    const left = ribbonSide(centre, radius, pad);
-    const right = ribbonSide(centre, radius, pad).map((p, i) => {
+    const left = ribbonSide(centre, radius, 0);
+    const right = ribbonSide(centre, radius, 0).map((p, i) => {
       const c = centre[i];
       return [c.x * 2 - p[0], c.y * 2 - p[1]];
     });
     right.reverse();
     const tipR = radius[radius.length - 1];
-    // along one side, round the tip, back along the other, closed at the root (which is
-    // buried in the body, so the straight root edge never shows)
+    // one side, a round end at the tip's own radius, back along the other side, closed at
+    // the root (buried in the body, so its straight edge never shows)
     return spline(left) +
-      ' A' + n(tipR) + ' ' + n(tipR) + ' 0 0 1' +
-      ' ' + n(right[0][0]) + ' ' + n(right[0][1]) +
+      ' A' + n(tipR) + ' ' + n(tipR) + ' 0 0 1 ' + n(right[0][0]) + ' ' + n(right[0][1]) +
       spline(right).replace(/^M[^C]+/, '') +
       ' Z';
   }
+
 
 
 
