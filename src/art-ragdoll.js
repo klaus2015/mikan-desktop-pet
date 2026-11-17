@@ -762,24 +762,54 @@ Select it with  ?style=ragdoll  (or ?breed=ragdoll).
    * rounded end, and faking it back with a filled shape showed as a pale rectangle.
    * These lines live in #pawL / #pawR so the rig can carry them up with a raised leg.
    */
+  /* Points along the silhouette's own bottom edge under each paw, measured off the
+   * traced mask (78.13 at art x 33 rising to 79.0 at 38, mirrored on the right). */
+  const PAW_EDGE = [[-12.0, 78.13], [-11.0, 78.53], [-10.0, 78.73], [-9.0, 78.87],
+                    [-8.0, 78.94], [-7.0, 79.00], [-6.0, 79.00], [-5.0, 78.94],
+                    [-4.0, 78.67], [-3.0, 78.26]];
+
+  /* The resting paws: drawn in the static layer, just above the silhouette's stroke.
+   *
+   * The reference weights the paws' outlines noticeably heavier than the fur, which is
+   * what makes them read. This stroke follows the silhouette's own bottom edge in the same
+   * colour and only widens it, so it thickens that stretch rather than drawing a second
+   * line beside it. The toe lines go with it. */
+  function buildPawDetail() {
+    let s = '';
+    s += stroke(spline(PAW_EDGE.map((q) => [G.cx + q[0], q[1]])), PAL.outline, 1.95);
+    const mirrored = PAW_EDGE.map((q) => [G.cx - q[0], q[1]]).reverse();
+    s += stroke(spline(mirrored), PAL.outline, 1.95);
+    for (const side of [-1, 1]) {
+      const cx = G.cx + side * G.pawX;
+      const cy = G.ground - 1.1;
+      for (const k of [-1, 1]) {
+        const tx = cx + k * 1.05;
+        s += stroke('M' + n(tx) + ' ' + n(cy - 1.55) +
+          ' Q' + n(tx + k * 0.35) + ' ' + n(cy + 0.1) + ' ' + n(tx + k * 0.55) + ' ' + n(cy + 1.35),
+          PAL.outline, 0.8, 'opacity="0.85"');
+      }
+    }
+    return s;
+  }
+
+  /* The LIFTED paw shape. Invisible at rest (pet.js fades it in with the paw's
+   * displacement), so it cannot double the silhouette's own paw. */
   function buildPaw(side) {
     const cx = G.cx + side * G.pawX;
-    // The resting leg already ends in a rounded paw that belongs to the traced
-    // silhouette, so this group is only visible while the paw is LIFTED (pet.js fades it
-    // in with PAW_FADE). Without it, grooming raised a bare 11-unit stroke with nothing at
-    // its end - that was the stray bar on the leg.
     const cy = G.ground + G.pawY;
     const rx = 4.15;
     const ry = 2.75;
     let s = '<ellipse cx="' + n(cx) + '" cy="' + n(cy) + '" rx="' + n(rx) + '" ry="' + n(ry) +
-      '" fill="' + PAL.cream + '" stroke="' + PAL.outline + '" stroke-width="1.15"/>';
+      '" fill="' + PAL.cream + '" stroke="' + PAL.outline + '" stroke-width="1.4"/>';
     for (const k of [-1, 1]) {
       s += stroke('M' + n(cx + k * rx * 0.36) + ' ' + n(cy - ry * 0.5) +
         ' Q' + n(cx + k * rx * 0.26) + ' ' + n(cy) + ' ' + n(cx + k * rx * 0.5) + ' ' + n(cy + ry * 0.8),
-        PAL.outline, 0.7, 'opacity="0.7"');
+        PAL.outline, 0.85, 'opacity="0.75"');
     }
     return s;
   }
+
+
 
 
   /* Fur overhang at the tail's root.
@@ -1035,6 +1065,7 @@ Select it with  ?style=ragdoll  (or ?breed=ragdoll).
         // the outline, drawn last and never animated: this IS the traced shape
         '<path d="' + d + '" fill="none" stroke="' + PAL.outline +
           '" stroke-width="1.15" stroke-linejoin="round"/>' +
+        buildPawDetail() +
         buildFringe() +
         '<g id="haunchL"></g><g id="haunchR"></g>' +
         '<g id="pawL">' + buildPaw(-1) + '</g>' +
