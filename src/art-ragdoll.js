@@ -485,6 +485,7 @@ Select it with  ?style=ragdoll  (or ?breed=ragdoll).
     outlineDk: '#6D4A33',
     cream:     '#FBF1E4',
     shade:     '#F1E2D2',
+    shadeDk:   '#E4D2BC',   // the deeper flanks: luminance 212
     mask:      '#D9BCA5',
     maskDk:    '#C9A488',
     tail:      '#DBB790',
@@ -560,6 +561,19 @@ Select it with  ?style=ragdoll  (or ?breed=ragdoll).
   function outAttr() {
     return 'stroke="' + PAL.outline + '" stroke-width="0.8" stroke-linejoin="round" ' +
       'paint-order="stroke"';
+  }
+
+  /* Blend two #rrggbb colours. */
+  function mix(a, b, k) {
+    const pa = parseInt(a.slice(1), 16);
+    const pb = parseInt(b.slice(1), 16);
+    const out = [];
+    for (let sh = 16; sh >= 0; sh -= 8) {
+      const ca = (pa >> sh) & 255;
+      const cb = (pb >> sh) & 255;
+      out.push(Math.round(ca + (cb - ca) * k));
+    }
+    return '#' + out.map((v) => (v < 16 ? '0' : '') + v.toString(16)).join('');
   }
 
   function polyPath(polys) {
@@ -810,7 +824,9 @@ Select it with  ?style=ragdoll  (or ?breed=ragdoll).
         ' ' + n(b[0]) + ' ' + n(b[1]);
     }
     // close back inside the body, far enough in to be hidden
-    d += ' L' + n(edgeOf(y1) - 8) + ' ' + n(y1) + ' L' + n(edgeOf(y0) - 8) + ' ' + n(y0) + ' Z';
+    // only 2.5 units back into the body: the tail lies outside the silhouette, so that
+    // is all the fill needs to reach, and a thin sliver cannot show as a slab
+    d += ' L' + n(edgeOf(y1) - 6) + ' ' + n(y1) + ' L' + n(edgeOf(y0) - 6) + ' ' + n(y0) + ' Z';
     // the outer edge as an open stroke: without it the cream mass erases the body's
     // contour everywhere it overhangs the tail
     let edgeD = 'M' + n(outer[0][0]) + ' ' + n(outer[0][1]);
@@ -820,7 +836,7 @@ Select it with  ?style=ragdoll  (or ?breed=ragdoll).
       edgeD += ' Q' + n((a[0] + b[0]) / 2 + 0.25) + ' ' + n((a[1] + b[1]) / 2) +
         ' ' + n(b[0]) + ' ' + n(b[1]);
     }
-    return '<path d="' + d + '" fill="' + PAL.cream + '"/>' +
+    return '<path d="' + d + '" fill="' + PAL.cream + '" mask="url(#outside-body)"/>' +
       stroke(edgeD, PAL.outline, 1.15);
   }
 
@@ -960,6 +976,12 @@ Select it with  ?style=ragdoll  (or ?breed=ragdoll).
   function build(scene, defs) {
     const d = bodyPath();
     defs.innerHTML =
+      // white everywhere except inside the silhouette: the fur overhang fills through this
+      // so it only ever paints over the tail, never over the body's own shading
+      '<mask id="outside-body" maskUnits="userSpaceOnUse" x="-10" y="-10" width="110" height="110">' +
+        '<rect x="-10" y="-10" width="110" height="110" fill="#fff"/>' +
+        '<path d="' + d + '" fill="#000"/>' +
+      '</mask>' +
       '<clipPath id="clip-body"><path d="' + d + '"/></clipPath>' +
       '<clipPath id="clip-head"><path d="' + d + '"/></clipPath>' +
       // The reference is a painting: its markings do not switch on at a hard edge, they
@@ -968,10 +990,22 @@ Select it with  ?style=ragdoll  (or ?breed=ragdoll).
       '<filter id="soft-mark" x="-25%" y="-25%" width="150%" height="150%">' +
         '<feGaussianBlur stdDeviation="0.32"/>' +
       '</filter>' +
-      // soft volume: darker under the chin and around the lower body
+      // shade patches need a much wider blur than a colour edge
+      '<filter id="soft-shade" x="-40%" y="-40%" width="180%" height="180%">' +
+        '<feGaussianBlur stdDeviation="1.7"/>' +
+      '</filter>' +
+      // the fur overhang covers the shaded flank, so a flat cream fill showed up as a
+      // bright rectangle. This gradient follows the body's own top-to-bottom shading.
+      '<linearGradient id="fringe-fill" gradientUnits="userSpaceOnUse" x1="0" y1="49" x2="0" y2="73">' +
+        '<stop offset="0%" stop-color="' + PAL.cream + '"/>' +
+        '<stop offset="55%" stop-color="' + mix(PAL.cream, PAL.shadeDk, 0.28) + '"/>' +
+        '<stop offset="100%" stop-color="' + mix(PAL.cream, PAL.shadeDk, 0.5) + '"/>' +
+      '</linearGradient>' +
+      // Only a hint of vignette: the reference's shading is local, and a strong one
+      // darkened the front legs, which are the brightest part of its underside
       '<radialGradient id="body-shade" cx="50%" cy="46%" r="62%">' +
-        '<stop offset="55%" stop-color="' + PAL.shade + '" stop-opacity="0"/>' +
-        '<stop offset="100%" stop-color="' + PAL.shade + '" stop-opacity="0.55"/>' +
+        '<stop offset="60%" stop-color="' + PAL.shade + '" stop-opacity="0"/>' +
+        '<stop offset="100%" stop-color="' + PAL.shade + '" stop-opacity="0.22"/>' +
       '</radialGradient>';
 
     scene.innerHTML =
@@ -981,6 +1015,14 @@ Select it with  ?style=ragdoll  (or ?breed=ragdoll).
           path(d, PAL.cream, false) +
           // soft shading, edge-free because it is a gradient rather than a blob
           '<path d="' + d + '" fill="url(#body-shade)"/>' +
+          // the reference's own shading: hind flanks (the right one deeper - the light
+          // comes from the left) and the gap between the front legs. The front legs
+          // themselves stay bright, so nothing is placed over them.
+          '<g filter="url(#soft-shade)">' +
+            ellipse(24.0, 69.5, 6.5, 7.0, PAL.shadeDk, false, 'opacity="0.32"') +
+            ellipse(65.5, 69.0, 6.5, 8.0, PAL.shadeDk, false, 'opacity="0.58"') +
+            ellipse(45.5, 74.5, 4.6, 5.2, PAL.shadeDk, false, 'opacity="0.5"') +
+          '</g>' +
           // the ear decoration sits with the static silhouette, not in #earL/#earR
           buildEarDeco(-1) + buildEarDeco(1) +
           buildTan() +
