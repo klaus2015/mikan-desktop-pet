@@ -27,7 +27,8 @@ const WIN_W = 360;
 const WIN_H = 360;
 
 let win = null;
-let restorePos = null;   // where to put a rebuilt window, so switching cats does not move it
+let restorePos = null;
+let switchingCat = false;   // where to put a rebuilt window, so switching cats does not move it
 let tray = null;
 let hook = null;
 let hookReady = false;
@@ -103,7 +104,12 @@ function createWindow() {
   const url = 'file://' + path.join(__dirname, 'src', 'index.html').replace(/\\/g, '/') + (q.length ? '?' + q.join('&') : '');
   win.loadURL(url);
 
-  win.on('closed', () => { win = null; });
+  {
+    const self = win;
+    self.on('closed', () => {
+      if (win === self) win = null;
+    });
+  }
 
   if (process.env.MIKAN_DEBUG) {
     win.webContents.on('console-message', (_e, level, message) => {
@@ -393,15 +399,21 @@ function storedCat() {
 function switchCat(name) {
   if (!CATS[name] || name === currentCat) return;
   setCat(name);
-  let pos = null;
-  if (win && !win.isDestroyed()) {
-    const b = win.getBounds();
-    pos = { x: b.x, y: b.y };
-    win.destroy();
+  const old = win;
+  restorePos = null;
+  if (old && !old.isDestroyed()) {
+    const b = old.getBounds();
+    restorePos = { x: b.x, y: b.y };
   }
-  win = null;
-  restorePos = pos;
-  createWindow();
+  // Build the replacement BEFORE closing the old window: window-all-closed quits the app,
+  // and destroying first left a tick with zero windows.
+  switchingCat = true;
+  try {
+    createWindow();
+  } finally {
+    if (old && !old.isDestroyed()) old.close();
+    setTimeout(() => { switchingCat = false; }, 0);
+  }
 }
 
 function setCat(name) {
@@ -455,6 +467,10 @@ function startPet() {
     createTray();
   }
   if (SHOT) setTimeout(capture, SWAP ? 2900 : 1600);
+  // dev helper: exercise the live cat switch over the real tray path
+  if (process.env.MIKAN_SWITCH_TEST && !SHOT) {
+    setTimeout(() => switchCat(process.env.MIKAN_SWITCH_TEST), 2500);
+  }
   // dev helper: exercise the live breed swap over the real IPC path
   if (SWAP) setTimeout(() => { if (win && !win.isDestroyed()) win.webContents.send('mikan:breed', SWAP); }, 1500);
 }
@@ -619,6 +635,8 @@ async function capture() {
 }
 
 app.on('window-all-closed', () => {
+  // a cat switch briefly has one window closing while its replacement is built
+  if (switchingCat) return;
   app.isQuitting = true;
   app.quit();
 });
