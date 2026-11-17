@@ -1,17 +1,67 @@
 {
   "name": "mikan-desktop-pet",
-  "version": "1.0.0",
-  "description": "Mikan 蜜柑 — a pixel orange tabby that lives on your desktop",
+  "version": "1.1.0",
+  "description": "Mikan and Shiratama - two desktop cats that live on your desktop",
   "main": "main.js",
   "scripts": {
     "start": "powershell -NoProfile -ExecutionPolicy Bypass -File ./run.ps1",
     "demo": "powershell -NoProfile -ExecutionPolicy Bypass -File ./run.ps1 --demo",
     "shot": "powershell -NoProfile -ExecutionPolicy Bypass -File ./run.ps1 --shot",
-    "icon": "node tools/make-icon.js"
+    "icon": "node tools/make-icon.js",
+    "dist": "electron-builder --win",
+    "dist:dir": "electron-builder --win --dir"
   },
   "author": "",
   "license": "MIT",
   "devDependencies": {
-    "electron": "^33.0.0"
+    "electron": "^33.0.0",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "com.mikan.desktoppet",
+    "productName": "Mikan",
+    "copyright": "Mikan desktop pet",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "*.js",
+      "src/**/*",
+      "assets/**/*",
+      "native/**/*",
+      "!**/*.bak",
+      "!shots/**",
+      "!shots1/**",
+      "!tools/**",
+      "!dist/**",
+      "!_log/**"
+    ],
+    "asarUnpack": [
+      "native/**"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico",
+      "artifactName": "${productName}-${version}-setup.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowElevation": true,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Mikan",
+      "uninstallDisplayName": "Mikan 桌面宠物",
+      "deleteAppDataOnUninstall": false
+    }
   }
 }

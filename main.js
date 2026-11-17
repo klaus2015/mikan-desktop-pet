@@ -23,6 +23,27 @@ const CURSOR = (ARGS.find((a) => a.startsWith('--cursor=')) || '').split('=')[1]
 const BREED = (ARGS.find((a) => a.startsWith('--breed=')) || '').split('=')[1] || '';
 const SWAP = (ARGS.find((a) => a.startsWith('--swap=')) || '').split('=')[1] || '';
 
+/* Boot log.
+ *
+ * A packaged build has no console, so a failure before the window appears is invisible.
+ * Everything early goes to boot.log under userData, and the two process-level traps make
+ * sure an exception cannot disappear silently. */
+function bootLog(msg) {
+  try {
+    const dir = app.getPath('userData');
+    fs.mkdirSync(dir, { recursive: true });
+    fs.appendFileSync(path.join(dir, 'boot.log'),
+      new Date().toISOString() + '  ' + msg + '\n', 'utf8');
+  } catch (_) { /* logging must never be the thing that breaks startup */ }
+}
+
+process.on('uncaughtException', (err) => {
+  bootLog('uncaughtException: ' + ((err && err.stack) || err));
+});
+process.on('unhandledRejection', (err) => {
+  bootLog('unhandledRejection: ' + ((err && err.stack) || err));
+});
+
 const WIN_W = 360;
 const WIN_H = 360;
 
@@ -46,6 +67,7 @@ let paused = false;
 // ------------------------------------------------------------------ window
 
 function createWindow() {
+  bootLog('createWindow');
   const d = screen.getPrimaryDisplay();
   const wa = d.workArea;
 
@@ -207,7 +229,12 @@ ipcMain.on('mikan:drag-end', () => {
 // ------------------------------------------------------------ input hook
 
 function startHook() {
-  const exe = path.join(__dirname, 'native', 'InputHook.exe');
+  // In a packaged build __dirname is inside app.asar, and a program cannot be spawned from
+  // inside an archive - native/ is listed in asarUnpack, so the exe sits next to the asar
+  // at app.asar.unpacked/native and the path has to be rewritten.
+  let exe = path.join(__dirname, 'native', 'InputHook.exe');
+  bootLog('startHook exe=' + exe);
+  if (exe.includes('app.asar')) exe = exe.replace('app.asar', 'app.asar.unpacked');
   if (!fs.existsSync(exe)) {
     console.warn('[hook] InputHook.exe missing — keyboard reactivity disabled');
     return;
@@ -540,6 +567,7 @@ ipcMain.on('lic:buy', () => {
 // ---------------------------------------------------------------- lifecycle
 
 app.whenReady().then(async () => {
+  bootLog('whenReady, argv=' + JSON.stringify(process.argv) + ' packaged=' + app.isPackaged);
   // dev helper: render the activation window to a PNG instead of relying on a
   // screen grab (the desktop is often covered by other windows)
   if (ARGS.includes('--shot-activate')) {
@@ -570,11 +598,13 @@ app.whenReady().then(async () => {
   }
 
   let ok = false;
+  bootLog('licence gate: checking (disabled=' + licence.isDisabled() + ')');
   try {
     ok = await licence.ensure();
   } catch (err) {
     console.error('[licence] ensure failed:', err && err.message);
   }
+  bootLog('licence gate = ' + (ok ? 'pass' : 'needs activation'));
   console.log('[licence] gate =', ok ? 'pass' : 'needs activation');
   if (ok) startPet();
   else showActivation();

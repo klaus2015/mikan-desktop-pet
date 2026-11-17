@@ -289,3 +289,28 @@ else if (s === 'groom') {
 ```
 
 会把 `shots/shot-drag.png` 打出来（`state` 可选 `idle pet knead overheat hunt paper drag sleep tailchase tree`），用于逐个检查姿态。
+
+## 打包成安装程序
+
+```powershell
+npm run icon     # 从当前渲染重新生成 build/icon.ico
+npm run dist     # 出 NSIS 安装包到 dist/
+```
+
+产物是 `dist/Mikan-<版本>-setup.exe`，按用户安装（不需要管理员权限），带开始菜单和桌面快捷方式。
+
+两个必须注意的点：
+
+- **`native/InputHook.exe` 不能打进 asar** —— 程序无法从压缩包内部启动。它列在 `build.asarUnpack` 里，
+  `main.js` 会把 `app.asar` 路径改写成 `app.asar.unpacked` 再启动。
+- **根目录的 `.js` 都要打包** —— `files` 用的是 `*.js`，因为 `main.js` 依赖 `./license`，
+  激活窗还需要 `preload-activate.js`。早先逐个列名字时漏了它们，安装后启动直接报
+  `Cannot find module './license'`。
+
+国内网络下 electron-builder 默认从 GitHub 拉 NSIS 工具链会卡住，用镜像：
+
+```powershell
+$env:ELECTRON_MIRROR = "https://npmmirror.com/mirrors/electron/"
+$env:ELECTRON_BUILDER_BINARIES_MIRROR = "https://npmmirror.com/mirrors/electron-builder-binaries/"
+npm run dist
+```

@@ -5,3 +5,6 @@ logs/
 # local debug captures
 _log/
 
+# packaged builds (npm run dist)
+dist/
+build/icon-1024.png
