@@ -524,8 +524,8 @@ Select it with  ?style=ragdoll  (or ?breed=ragdoll).
     // The root has to sit WELL inside the body: parked on its edge, the tail's base
     // shows as a stub outside the silhouette and its contour meets the body's edge at
     // a shallow angle, leaving a dark wedge at the junction.
-    tailX: 25.0,         // tail root inside the body at (70.0, 66.5)
-    tailY: -12.5,   // root sits at y 66.5
+    tailX: 21.0,         // tail root buried in the body at (66.0, 67.5)
+    tailY: -11.5,   // root sits at y 67.5
   };
 
   const BODY = { x: G.cx, y: G.ground + G.bodyY };
@@ -740,6 +740,52 @@ Select it with  ?style=ragdoll  (or ?breed=ragdoll).
     return s;
   }
 
+  /* Fur overhang at the tail's root.
+   *
+   * The tail is behind the body, so its contour stops dead at the silhouette and meets
+   * the body's edge in a hard V - the thing that read as "uncoordinated". In the
+   * reference the body's fur hangs over the tail's root and swallows that junction.
+   *
+   * Two earlier attempts are worth recording: separate small tufts came out as a regular
+   * sawtooth like a zip, and a scalloped band produced a visible step where it started.
+   * This is one mass whose overhang ramps in and out with a smooth envelope, so its
+   * outer edge meets the silhouette tangentially at both ends. No stroke at all: the
+   * cream fill alone is enough, and any outline here would double the silhouette. */
+  function buildFringe() {
+    const edgeOf = (y) => {
+      const pts = [[48, 66.7], [50, 66.7], [53, 66.9], [56, 67.8], [59, 68.5],
+                   [62, 69.1], [65, 70.5], [68, 70.5], [71, 69.5], [74, 68.1]];
+      if (y <= pts[0][0]) return pts[0][1];
+      for (let i = 1; i < pts.length; i++) {
+        if (y <= pts[i][0]) {
+          const f = (y - pts[i - 1][0]) / (pts[i][0] - pts[i - 1][0]);
+          return pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * f;
+        }
+      }
+      return pts[pts.length - 1][1];
+    };
+    const y0 = 52, y1 = 70, span = y1 - y0;
+    const outer = [];
+    for (let y = y0; y <= y1; y += 1.5) {
+      const u = (y - y0) / span;
+      // envelope: 0 at both ends, 1 in the middle
+      const env = Math.pow(Math.sin(Math.PI * u), 0.75);
+      // a gentle irregular break-up, so the edge is not a machined arc
+      const wave = 0.28 * Math.sin(u * 9.0) + 0.16 * Math.sin(u * 17.0);
+      outer.push([edgeOf(y) - 0.45 + env * 2.05 + wave * env, y]);
+    }
+    let d = 'M' + n(outer[0][0]) + ' ' + n(outer[0][1]);
+    for (let i = 1; i < outer.length; i++) {
+      const a = outer[i - 1];
+      const b = outer[i];
+      d += ' Q' + n((a[0] + b[0]) / 2 + 0.25) + ' ' + n((a[1] + b[1]) / 2) +
+        ' ' + n(b[0]) + ' ' + n(b[1]);
+    }
+    // close back inside the body, far enough in to be hidden
+    d += ' L' + n(edgeOf(y1) - 8) + ' ' + n(y1) + ' L' + n(edgeOf(y0) - 8) + ' ' + n(y0) + ' Z';
+    return '<path d="' + d + '" fill="' + PAL.cream + '"/>';
+  }
+
   /* Raised leg for grooming. The inner path must NOT be called armL/armR: those are
    * the wrapper groups, and a duplicate id makes pet.js drive the wrong element. */
   function buildArm(side) {
@@ -760,12 +806,38 @@ Select it with  ?style=ragdoll  (or ?breed=ragdoll).
    *
    * Two paths share the geometry: the "under" one, a rim wider by the contour weight,
    * and the coat on top of it. */
+  /* Half-width along the tail, measured off the reference with a distance transform:
+   * the tail is NARROW where it leaves the body - 2.6 against a mid of 3.1 - swells to
+   * 6.6 near the end, then rounds to a point. That swelling is the plume shape, and the
+   * narrow base is what lets it tuck behind the body instead of butting its edge and
+   * leaving a seam.
+   *
+   * A horizontal cut across the tail (what I measured first) overstates the width and
+   * hides this entirely, because the tail runs diagonally. */
+  const TAIL_R = [
+    // Measured off the reference row by row (tools/rag_reftail.py), then corrected for
+    // the diagonal cut: the tail runs at ~68 degrees, so a horizontal slice overstates
+    // its width by 1/sin(68) ~ 1.08. It reaches 7.1 half-width in its plume, which is
+    // what makes its left edge come close enough to the body to look joined - at 6.5 it
+    // still floated a few units clear.
+    [0.00, 1.90], [0.10, 2.60], [0.20, 3.40], [0.30, 4.40], [0.40, 5.00],
+    [0.50, 5.20], [0.58, 5.80], [0.66, 6.80], [0.74, 7.10], [0.82, 6.90],
+    [0.90, 5.40], [1.00, 1.70],
+  ];
+
   function tailRadiusAt(i, t) {
-    // root 3.6 -> belly 4.7 -> tip 3.45. The belly is the widest point: when the tip
-    // is widest the round cap turns the whole tail into a paddle. The tip still has to
-    // be full, which is why it only loses 0.15 against the root.
-    const belly = Math.sin(Math.PI * Math.min(1, t * 1.05));
-    return 3.8 + belly * 1.25 - t * 0.15;
+    const k = Math.min(1, Math.max(0, t));
+    for (let j = 1; j < TAIL_R.length; j++) {
+      if (k <= TAIL_R[j][0]) {
+        const t0 = TAIL_R[j - 1][0];
+        const r0 = TAIL_R[j - 1][1];
+        const t1 = TAIL_R[j][0];
+        const r1 = TAIL_R[j][1];
+        const f = (k - t0) / (t1 - t0 || 1);
+        return r0 + (r1 - r0) * f;
+      }
+    }
+    return TAIL_R[TAIL_R.length - 1][1];
   }
 
   /* Catmull-Rom through the points, emitted as cubic beziers. */
@@ -884,6 +956,7 @@ Select it with  ?style=ragdoll  (or ?breed=ragdoll).
         // the outline, drawn last and never animated: this IS the traced shape
         '<path d="' + d + '" fill="none" stroke="' + PAL.outline +
           '" stroke-width="1.15" stroke-linejoin="round"/>' +
+        buildFringe() +
         '<g id="haunchL"></g><g id="haunchR"></g>' +
         '<g id="pawL">' + buildPaw(-1) + '</g>' +
         '<g id="pawR">' + buildPaw(1) + '</g>' +
@@ -916,9 +989,9 @@ Select it with  ?style=ragdoll  (or ?breed=ragdoll).
     EAR_PIVOT: { dx: 10.2, y: 21 },
     MOUTH: { x: HEAD.x, y: HEAD.y + 4.5 },
     SHOULDER: { L: { x: 37, y: 60 }, R: { x: 53, y: 60 } },
-    TAIL_LEN: 9.4,
+    TAIL_LEN: 10.4,   // tip lands at (80.5, 39.9), the reference's (80.5, 40.0)
     TAIL_CURVE: [0.03, 0.08],
-    TAIL_ANGLE_OFFSET: -6,
+    TAIL_ANGLE_OFFSET: -2,
     TAIL_Y_OFF: 0,
     G,
     BODY,
