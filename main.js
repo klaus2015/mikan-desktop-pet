@@ -27,6 +27,7 @@ const WIN_W = 360;
 const WIN_H = 360;
 
 let win = null;
+let restorePos = null;   // where to put a rebuilt window, so switching cats does not move it
 let tray = null;
 let hook = null;
 let hookReady = false;
@@ -47,11 +48,13 @@ function createWindow() {
   const d = screen.getPrimaryDisplay();
   const wa = d.workArea;
 
+  const homeX = Math.round(wa.x + wa.width - WIN_W - 40);
+  const homeY = Math.round(wa.y + wa.height - WIN_H - 40);
   win = new BrowserWindow({
     width: WIN_W,
     height: WIN_H,
-    x: Math.round(wa.x + wa.width - WIN_W - 40),
-    y: Math.round(wa.y + wa.height - WIN_H - 40),
+    x: restorePos ? restorePos.x : homeX,
+    y: restorePos ? restorePos.y : homeY,
     transparent: true,
     frame: false,
     hasShadow: false,
@@ -88,7 +91,7 @@ function createWindow() {
   const q = [];
   if (DEMO) q.push('demo=1');
   if (STATE) q.push('state=' + encodeURIComponent(STATE));
-  if (STYLE) q.push('style=' + encodeURIComponent(STYLE));
+  q.push('style=' + encodeURIComponent(STYLE || CATS[currentCat].style));
   if (EYES) q.push('eyes=' + encodeURIComponent(EYES));
   if (CURSOR) q.push('cursor=' + encodeURIComponent(CURSOR));
   q.push('breed=' + encodeURIComponent(currentBreed || storedBreed()));
@@ -250,12 +253,12 @@ function createTray() {
   let img = fs.existsSync(iconPath) ? nativeImage.createFromPath(iconPath) : nativeImage.createEmpty();
   if (!img.isEmpty()) img = img.resize({ width: 16, height: 16 });
   tray = new Tray(img);
-  tray.setToolTip(BREED_NAMES[currentBreed] || 'Mikan 蜜柑');
+  tray.setToolTip(catLabel(currentCat));
 
   let soundOn = true;
   const rebuild = () => {
     const menu = Menu.buildFromTemplate([
-      { label: BREED_NAMES[currentBreed] || 'Mikan 蜜柑', enabled: false },
+      { label: catLabel(currentCat), enabled: false },
       { type: 'separator' },
       {
         label: '声音',
@@ -279,14 +282,14 @@ function createTray() {
       },
       {
         label: '换一只猫',
-        submenu: Object.keys(BREED_NAMES).map((name) => ({
-          label: BREED_NAMES[name],
+        submenu: Object.keys(CATS).map((name) => ({
+          label: CATS[name].label,
           type: 'radio',
-          checked: currentBreed === name,
+          checked: currentCat === name,
           click: () => {
-            setBreed(name);
+            switchCat(name);
             rebuild();
-            tray.setToolTip(BREED_NAMES[name]);
+            if (tray) tray.setToolTip(catLabel(name));
           },
         })),
       },
@@ -335,6 +338,22 @@ function resetPosition() {
 // is what the screenshot tooling relies on.
 const BREED_NAMES = { tabby: 'Mikan 蜜柑' };
 
+// Which CAT is on the desktop. A cat is an art module, so switching one rebuilds the
+// window with a different ?style=; the breed is the palette inside the cute module and
+// stays separate.
+const CATS = {
+  mikan: { label: 'Mikan 蜜柑', style: 'cute' },
+  shiratama: { label: 'Shiratama 白玉', style: 'ragdoll' },
+};
+
+function catLabel(name) {
+  return (CATS[name] || CATS.mikan).label;
+}
+
+function catFile() {
+  return path.join(app.getPath('userData'), 'cat.json');
+}
+
 function breedFile() {
   return path.join(app.getPath('userData'), 'breed.json');
 }
@@ -352,6 +371,49 @@ function storedBreed() {
 }
 
 let currentBreed = 'tabby';
+let currentCat = 'mikan';
+
+function storedCat() {
+  // --style= on the command line wins, so the screenshot tooling keeps working
+  if (STYLE) {
+    const hit = Object.keys(CATS).find((k) => CATS[k].style === STYLE);
+    return hit || 'mikan';
+  }
+  try {
+    const raw = JSON.parse(fs.readFileSync(catFile(), 'utf8').replace(/^\uFEFF/, ''));
+    return CATS[raw.cat] ? raw.cat : 'mikan';
+  } catch (_) {
+    return 'mikan';
+  }
+}
+
+/* Switch cats by rebuilding the window: a cat IS an art module, and the module is
+ * chosen from ?style= when the page loads, so it cannot be swapped in place the way a
+ * breed (a palette) can. The window's position is carried over. */
+function switchCat(name) {
+  if (!CATS[name] || name === currentCat) return;
+  setCat(name);
+  let pos = null;
+  if (win && !win.isDestroyed()) {
+    const b = win.getBounds();
+    pos = { x: b.x, y: b.y };
+    win.destroy();
+  }
+  win = null;
+  restorePos = pos;
+  createWindow();
+}
+
+function setCat(name) {
+  if (!CATS[name]) return;
+  currentCat = name;
+  try {
+    fs.mkdirSync(path.dirname(catFile()), { recursive: true });
+    fs.writeFileSync(catFile(), JSON.stringify({ cat: name }), 'utf8');
+  } catch (err) {
+    console.warn('[cat] cannot save:', err.message);
+  }
+}
 
 function setBreed(name, persist = true) {
   if (!BREED_NAMES[name]) return;
@@ -385,6 +447,7 @@ ipcMain.on('mikan:breed-changed', (_e, name) => {
 let activationWin = null;
 
 function startPet() {
+  currentCat = storedCat();
   currentBreed = storedBreed();
   createWindow();
   if (!SHOT) {
