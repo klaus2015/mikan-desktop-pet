@@ -800,7 +800,7 @@ Select it with  ?style=ragdoll  (or ?breed=ragdoll).
       const env = Math.pow(Math.sin(Math.PI * u), 0.75);
       // a gentle irregular break-up, so the edge is not a machined arc
       const wave = 0.28 * Math.sin(u * 9.0) + 0.16 * Math.sin(u * 17.0);
-      outer.push([edgeOf(y) - 0.45 + env * 2.05 + wave * env, y]);
+      outer.push([edgeOf(y) + 0.05 + env * 2.05 + wave * env, y]);
     }
     let d = 'M' + n(outer[0][0]) + ' ' + n(outer[0][1]);
     for (let i = 1; i < outer.length; i++) {
@@ -811,7 +811,17 @@ Select it with  ?style=ragdoll  (or ?breed=ragdoll).
     }
     // close back inside the body, far enough in to be hidden
     d += ' L' + n(edgeOf(y1) - 8) + ' ' + n(y1) + ' L' + n(edgeOf(y0) - 8) + ' ' + n(y0) + ' Z';
-    return '<path d="' + d + '" fill="' + PAL.cream + '"/>';
+    // the outer edge as an open stroke: without it the cream mass erases the body's
+    // contour everywhere it overhangs the tail
+    let edgeD = 'M' + n(outer[0][0]) + ' ' + n(outer[0][1]);
+    for (let i = 1; i < outer.length; i++) {
+      const a = outer[i - 1];
+      const b = outer[i];
+      edgeD += ' Q' + n((a[0] + b[0]) / 2 + 0.25) + ' ' + n((a[1] + b[1]) / 2) +
+        ' ' + n(b[0]) + ' ' + n(b[1]);
+    }
+    return '<path d="' + d + '" fill="' + PAL.cream + '"/>' +
+      stroke(edgeD, PAL.outline, 1.15);
   }
 
   /* Raised leg for grooming. The inner path must NOT be called armL/armR: those are
