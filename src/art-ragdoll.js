@@ -843,15 +843,12 @@ Select it with  ?style=ragdoll  (or ?breed=ragdoll).
    * A horizontal cut across the tail (what I measured first) overstates the width and
    * hides this entirely, because the tail runs diagonally. */
   const TAIL_R = [
-    // A gentler plume than the last fit: the peak sat too low and too fat, which read as
-    // a paddle. The reference's tail widens gradually from the body and its widest part
-    // is high up, then it rounds off over the last fifth.
-    [0.00, 2.40], [0.15, 3.20], [0.30, 4.20], [0.45, 4.80], [0.60, 5.20],
-    [0.72, 5.80], // The last stretch holds a constant radius instead of tapering to nothing. Tapering
-    // to ~0.9 and then capping with an arc of that radius puts a small bulb on a thin
-    // neck - the balloon-knot look. With the radius flat from t 0.97 the cap is simply
-    // the round end of a tube of that width.
-    [0.82, 5.30], [0.90, 4.80], [0.96, 3.90], [1.00, 3.50],
+    // Deliberately close to uniform. Copying the reference's plume - thin at the body,
+    // swelling to half-width 7.1, then tapering again - read as a lumpy shape at desktop
+    // size. This holds ~3.6 the whole way with only a slight narrowing at each end and a
+    // blunt tip.
+    [0.00, 3.10], [0.12, 3.45], [0.30, 3.60], [0.55, 3.62],
+    [0.75, 3.55], [0.88, 3.40], [0.95, 3.20], [1.00, 3.00],
   ];
 
   function tailRadiusAt(i, t) {
