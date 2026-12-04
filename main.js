@@ -2,11 +2,10 @@
  * Owns the transparent always-on-top window, click-through hit testing,
  * the global input hook, window dragging and the tray.
  */
-const { app, BrowserWindow, ipcMain, screen, Tray, Menu, nativeImage, shell } = require('electron');
+const { app, BrowserWindow, ipcMain, screen, Tray, Menu, nativeImage } = require('electron');
 const { spawn } = require('child_process');
 const path = require('path');
 const fs = require('fs');
-const licence = require('./license');
 
 const ARGS = process.argv.slice(2);
 
@@ -327,30 +326,6 @@ function createTray() {
         })),
       },
       { label: '回到右下角', click: () => resetPosition() },
-      {
-        label: licence.isDisabled() ? '许可证：开发模式' : `许可证：${licence.status().email || '已激活'}`,
-        click: async () => {
-          const s = licence.status();
-          const { dialog } = require('electron');
-          const detail = licence.isDisabled()
-            ? '尚未配置 Lemon Squeezy 的 productId，授权门是关闭的。\n填好 license.js 顶部的 storeId / productId 后生效。'
-            : `邮箱：${s.email || '未知'}\n离线宽限剩余 ${s.daysLeft} 天`;
-          const r = await dialog.showMessageBox({
-            type: 'info',
-            title: 'Mikan 许可证',
-            message: s.licensed ? '已激活' : '未激活',
-            detail,
-            buttons: ['好', '取消激活本机'],
-            defaultId: 0,
-            cancelId: 0,
-          });
-          if (r.response === 1) {
-            await licence.deactivate();
-            app.isQuitting = true;
-            app.quit();
-          }
-        },
-      },
       { type: 'separator' },
       { label: '退出', click: () => { app.isQuitting = true; app.quit(); } },
     ]);
@@ -480,11 +455,6 @@ ipcMain.on('mikan:breed-changed', (_e, name) => {
 });
 
 
-// ---------------------------------------------------------------- licence
-// The pet only starts once the licence gate passes. While license.js has no
-// productId (dev mode) ensure() resolves true immediately.
-let activationWin = null;
-
 function startPet() {
   currentCat = storedCat();
   currentBreed = storedBreed();
@@ -502,112 +472,12 @@ function startPet() {
   if (SWAP) setTimeout(() => { if (win && !win.isDestroyed()) win.webContents.send('mikan:breed', SWAP); }, 1500);
 }
 
-function showActivation() {  if (activationWin) { activationWin.focus(); return; }
-  activationWin = new BrowserWindow({
-    width: 400,
-    height: 300,
-    resizable: false,
-    frame: false,
-    backgroundColor: '#141822',
-    show: false,
-    webPreferences: {
-      preload: path.join(__dirname, 'preload-activate.js'),
-      contextIsolation: true,
-      nodeIntegration: false,
-    },
-  });
-  const page = path.join(__dirname, 'src', 'activate.html');
-  activationWin.loadFile(page).then(
-    () => console.log('[licence] activation page loaded'),
-    (err) => console.error('[licence] activation page failed:', err.message)
-  );
-  activationWin.webContents.on('did-fail-load', (_e, code, desc) => {
-    console.error('[licence] did-fail-load', code, desc);
-  });
-  activationWin.once('ready-to-show', () => {
-    console.log('[licence] showing activation window');
-    activationWin.setAlwaysOnTop(true);
-    activationWin.center();
-    activationWin.focus();
-    activationWin.show();
-  });
-  activationWin.on('closed', () => {
-    activationWin = null;
-    // Closing the activation window without a licence ends the app.
-    if (!app.isQuitting && !win) { app.isQuitting = true; app.quit(); }
-  });
-}
-
-ipcMain.handle('lic:activate', async (_e, key) => licence.activate(key));
-
-let petStarted = false;
-
-ipcMain.on('lic:done', () => {
-  if (petStarted) return;
-  petStarted = true;
-  // Start the pet BEFORE tearing down the activation window: if the last
-  // window closes, Electron fires window-all-closed and quits the app.
-  startPet();
-  if (activationWin) {
-    const w = activationWin;
-    activationWin = null;
-    w.destroy();
-  }
-});
-
-ipcMain.on('lic:quit', () => {
-  app.isQuitting = true;
-  app.quit();
-});
-
-ipcMain.on('lic:buy', () => {
-  if (licence.CONFIG.buyUrl) shell.openExternal(licence.CONFIG.buyUrl);
-});
-
 // ---------------------------------------------------------------- lifecycle
 
 app.whenReady().then(async () => {
   bootLog('whenReady, argv=' + JSON.stringify(process.argv) + ' packaged=' + app.isPackaged);
-  // dev helper: render the activation window to a PNG instead of relying on a
-  // screen grab (the desktop is often covered by other windows)
-  if (ARGS.includes('--shot-activate')) {
-    showActivation();
-    const ERR = ARGS.includes('--shot-activate-err');
-    if (ERR) {
-      setTimeout(() => {
-        activationWin.webContents.executeJavaScript(
-          `document.getElementById('key').value='00000000-0000-0000-0000-000000000000';` +
-          `document.getElementById('go').click();`
-        );
-      }, 700);
-    }
-    setTimeout(async () => {
-      try {
-        const img = await activationWin.webContents.capturePage();
-        const out = path.join(__dirname, 'shots', ERR ? 'activate-error.png' : 'activate-window.png');
-        fs.mkdirSync(path.dirname(out), { recursive: true });
-        fs.writeFileSync(out, img.toPNG());
-        console.log('WROTE ' + out);
-      } catch (err) {
-        console.error('capture failed', err);
-      }
-      app.isQuitting = true;
-      app.quit();
-    }, ERR ? 3200 : 1500);
-    return;
-  }
-
-  let ok = false;
-  bootLog('licence gate: checking (disabled=' + licence.isDisabled() + ')');
-  try {
-    ok = await licence.ensure();
-  } catch (err) {
-    console.error('[licence] ensure failed:', err && err.message);
-  }
-  bootLog('licence gate = ' + (ok ? 'pass' : 'needs activation'));
-  console.log('[licence] gate =', ok ? 'pass' : 'needs activation');
-  if (ok) startPet();
-  else showActivation();
+  // No licence gate: this build is MIT and starts straight away.
+  startPet();
 });
 
 async function capture() {

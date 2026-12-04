@@ -1,4 +1,4 @@
-﻿node_modules/
+node_modules/
 shots/
 logs/
 
@@ -8,3 +8,28 @@ _log/
 # packaged builds (npm run dist)
 dist/
 build/icon-1024.png
+
+# video deliverables (large generated media; keep the scripts/*.mjs/*.md tracked)
+action-videos/
+*.zip
+video/out/
+video/duo/out/
+video/clips/
+video/duo/clips/
+video/frames/
+video/duo/frames/
+video/qa/frames/
+video/duo/qa/frames/
+video/qa/treefade/
+video/qa/*.png
+video/duo/qa/*.png
+video/score/audio/
+video/duo/audio/
+
+# not distributed
+shots1/
+Comnyang-调研报告.md
+
+# python bytecode from the art tools
+__pycache__/
+*.pyc

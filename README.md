@@ -50,40 +50,13 @@ const GEO = {
 
 文件：`src/art-cute.js` / `src/art.js`（smooth）/ `src/art-pixel.js`，由 `src/art-select.js` 按参数选一个。每套 rig 自己声明眼睛位置 `EYE_POS`、耳朵铰点 `EAR_PIVOT`、尾巴长度/曲率 `TAIL_LEN`/`TAIL_CURVE`/`TAIL_ANGLE_OFFSET`，`pet.js` 读这些值，所以换画风不用改行为代码。
 
-## 授权（默认关闭）
+## 授权
 
-用 Lemon Squeezy 的托管 License API：他们收款、发密钥、记录激活，我们只调三个接口。**没有自己的服务器。**
+MIT。没有激活码、没有授权服务器、没有联网校验——`license.js` 和激活窗口已经从代码里删掉了。
 
-`license.js` 顶部是配置：
-
-```js
-storeId: 0,        // 填了才生效
-productId: 0,      // ← 0 = 授权门关闭，App 照常跑（开发模式）
-buyUrl: 'https://your-store.lemonsqueezy.com/checkout/buy/YOUR-VARIANT-ID',
-graceDays: 30,     // 离线宽限天数
-```
-
-接入步骤：
-
-1. Lemon Squeezy 建产品 → 打开 License keys → 记下 store id 和 product id
-2. 填进 `license.js`，把 `buyUrl` 换成真实结账链接
-3. 重启，首次启动会弹激活窗
-
-行为：
-
-| 情况 | 结果 |
-|---|---|
-| 本地没有记录 | 弹激活窗，不启动猫 |
-| 记录在 30 天宽限内 | 直接启动，**不联网** |
-| 记录超期 | 启动前校验一次；断网则放行（不会因为没网把用户锁在门外） |
-| 校验返回无效 / 被停用 | 清除本地记录，重新要求激活 |
-| 托盘 →「许可证」 | 查看邮箱与剩余宽限天数；可「取消激活本机」释放名额 |
-
-`preload-activate.js` 只暴露四个方法给激活页（activate / done / quit / buy），主进程侧用 `ipcMain.handle('lic:activate')` 处理。
-
-调试：`.\run.ps1 --shot-activate` 把激活窗截图到 `shots/activate-window.png`；加 `--shot-activate-err` 会填入一个假密钥并截下报错状态。
-
-> 客户端校验一定可以被绕过。它的作用是拦住"顺手拷给朋友"，不是防破解——$3.90 的定价本来就不该在防盗上投入超过盗版损失的成本。
+早期版本用过 Lemon Squeezy 的托管 License API 做付费激活。既然要以 MIT 开源，那套东西和
+许可证本身是矛盾的：MIT 允许任何人自由使用和再分发，再挂一个按机器激活的门只会自相矛盾。
+所以整层都拆了，现在是拉下来就能跑。
 
 ### 复刻是怎么做的
 
@@ -314,3 +287,21 @@ $env:ELECTRON_MIRROR = "https://npmmirror.com/mirrors/electron/"
 $env:ELECTRON_BUILDER_BINARIES_MIRROR = "https://npmmirror.com/mirrors/electron-builder-binaries/"
 npm run dist
 ```
+
+## 开源说明
+
+仓库里**没有**这些东西，需要的话自己准备：
+
+| 缺什么 | 为什么 | 怎么补 |
+|---|---|---|
+| `shots1/1.png`、`shots1/2.png` | 白玉的描摹参考图，第三方画作，不随仓库分发 | 放两张同尺寸参考图到 `shots1/`，`tools/rag_trace.py` 之后的一整套 `rag_*.py` 就能重跑出轮廓与配色 |
+| `Comnyang-调研报告.md` | 对另一个商业产品的收入与竞品分析，和项目无关 | 不需要 |
+| `dist/` | 打包产物，`npm run dist` 现生成 | — |
+
+代码本身不依赖这些图：描出来的轮廓、面罩、耳朵、毛丝坐标都已经写进 `src/art-ragdoll.js`，
+参考图只影响"重新描一遍"这个流程。
+
+### 关于名字
+
+「Mikan」「Shiratama」是两只猫的名字，不是商标。若要商用发布，建议自己确认一下这两词在
+目标市场的可用性。
